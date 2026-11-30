@@ -48,7 +48,8 @@ class QuotesService(
 
     suspend fun listQuotes(request: ListQuotesRequest, force: Boolean = false): PagedQuotes {
         val businessId = businessId() ?: throw IllegalStateException("No business selected")
-        val token = changesManager?.quotesToken().orEmpty()
+        if (force) forgetQuotesPages(businessId)
+        val token = changesManager?.quotesToken(businessId).orEmpty()
         val key = quotesListCacheKey(businessId, request)
         val cached = peekQuotesPage(key)
         if (shouldServeCachedQuotesPage(force, token, cached?.token)) {

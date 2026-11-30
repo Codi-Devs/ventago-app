@@ -50,6 +50,7 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
     private var pendingInitParams: InitParams? = null
 
     private var initialized = false
+    private var quoteTokenBusinessId: Int? = null
     private val scope = CoroutineScope(Dispatchers.IO)
 
     override fun productsListener(): Flow<Int> = menuChanged
@@ -58,9 +59,9 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
     override fun quotesListener(): Flow<Int> = quotesChanged
     override fun homeSummaryListener(): Flow<Int> = homeSummaryChanged
     override fun ordersToken(): String = storage.string("changed_orders") ?: ""
-    override fun quotesToken(): String {
-        val id = businessId ?: return ""
-        return storage.string(quoteCacheStorageKey(id)) ?: ""
+    override fun quotesToken(businessId: Int): String {
+        if (this.businessId != businessId || quoteTokenBusinessId != businessId) return ""
+        return storage.string(quoteCacheStorageKey(businessId)) ?: ""
     }
 
     override fun clearQuoteListCache() {
@@ -169,6 +170,7 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
                 if (it.child("quote_cache").value != null) {
                     quoteCacheDB = it.child("quote_cache").value<String?>() ?: ""
                 }
+                if (quoteCacheDB.isNotEmpty()) quoteTokenBusinessId = currentBusinessId
 
                 var homeSummaryCacheDB = ""
                 if (it.child("home_summary_cache").value != null) {
@@ -305,6 +307,7 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
         listenersJob = null
         userId = null
         businessId = null
+        quoteTokenBusinessId = null
         menuId = null
     }
 
