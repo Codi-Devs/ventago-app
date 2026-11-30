@@ -18,7 +18,8 @@ data class ListQuotesRequest(
     @SerialName("customer_name") val customerName: String? = null,
     @SerialName("customer_ruc") val customerRuc: String? = null,
     @SerialName("quote_number") val quoteNumber: String? = null,
-    val status: Int? = null
+    val status: Int? = null,
+    @SerialName("after_id") val afterId: Long? = null
 )
 
 @Serializable

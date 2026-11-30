@@ -58,6 +58,16 @@ class QuotesListViewModel(
         viewModelScope.launch {
             quotesService.refreshQuoteSettings()
         }
+        viewModelScope.launch {
+            var skipInitial = true
+            quotesService.observeListInvalidation().collect {
+                if (skipInitial) {
+                    skipInitial = false
+                    return@collect
+                }
+                loadQuotes(refresh = true)
+            }
+        }
     }
 
     fun loadQuotes(refresh: Boolean = false) {
@@ -74,8 +84,13 @@ class QuotesListViewModel(
             )
             try {
                 val filters = _uiState.value
+                val afterId = if (currentPage > INITIAL_PAGE) {
+                    _uiState.value.quotes.lastOrNull()?.id
+                } else {
+                    null
+                }
                 val response = withContext(Dispatchers.IO) {
-                    quotesService.listQuotes(filters.toListQuotesRequest(currentPage, PAGE_SIZE))
+                    quotesService.listQuotes(filters.toListQuotesRequest(currentPage, PAGE_SIZE, afterId))
                 }
                 val newQuotes = mergeQuotes(
                     existing = if (refresh) emptyList() else _uiState.value.quotes,
@@ -248,7 +263,7 @@ class QuotesListViewModel(
     }
 }
 
-internal fun QuotesListState.toListQuotesRequest(page: Int, pageSize: Int): ListQuotesRequest =
+internal fun QuotesListState.toListQuotesRequest(page: Int, pageSize: Int, afterId: Long? = null): ListQuotesRequest =
     ListQuotesRequest(
         page = page,
         pageSize = pageSize,
@@ -256,4 +271,5 @@ internal fun QuotesListState.toListQuotesRequest(page: Int, pageSize: Int): List
         customerRuc = customerRuc.ifBlank { null },
         quoteNumber = quoteNumber.ifBlank { null },
         status = status,
+        afterId = afterId,
     )
