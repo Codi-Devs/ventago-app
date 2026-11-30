@@ -59,10 +59,8 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
     override fun quotesListener(): Flow<Int> = quotesChanged
     override fun homeSummaryListener(): Flow<Int> = homeSummaryChanged
     override fun ordersToken(): String = storage.string("changed_orders") ?: ""
-    override fun quotesToken(businessId: Int): String {
-        if (this.businessId != businessId || quoteTokenBusinessId != businessId) return ""
-        return storage.string(quoteCacheStorageKey(businessId)) ?: ""
-    }
+    override fun quotesToken(businessId: Int): String =
+        quoteListToken(this.businessId, quoteTokenBusinessId, businessId, storage.string(quoteCacheStorageKey(businessId)))
 
     override fun clearQuoteListCache() {
         storage.string(QUOTE_CACHE_BUSINESSES).orEmpty().split(',')
@@ -372,4 +370,14 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
         val menuId: Int,
         val userId: Int
     )
+}
+
+internal fun quoteListToken(
+    listenerBusinessId: Int?,
+    seenBusinessId: Int?,
+    requestedBusinessId: Int,
+    storedToken: String?,
+): String {
+    if (listenerBusinessId != requestedBusinessId || seenBusinessId != requestedBusinessId) return ""
+    return storedToken.orEmpty()
 }
