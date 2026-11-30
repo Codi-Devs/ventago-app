@@ -397,6 +397,7 @@ class AuthService(
         userChangesJob?.cancel()
         userChangesJob = null
         runCatching { changesManager.removeListeners() }
+        runCatching { changesManager.clearQuoteListCache() }
         runCatching { posProvisioningService.clear() }
         runCatching { cache.clearAllCache() }
         runCatching { firebase.signOut() }

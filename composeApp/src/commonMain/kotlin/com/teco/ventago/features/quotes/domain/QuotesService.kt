@@ -46,12 +46,13 @@ class QuotesService(
 
     fun quoteSettings(): StateFlow<QuoteSettings?> = settingsState.asStateFlow()
 
-    suspend fun listQuotes(request: ListQuotesRequest): PagedQuotes {
+    suspend fun listQuotes(request: ListQuotesRequest, force: Boolean = false): PagedQuotes {
         val businessId = businessId() ?: throw IllegalStateException("No business selected")
         val token = changesManager?.quotesToken().orEmpty()
         val key = quotesListCacheKey(businessId, request)
-        if (token.isNotEmpty()) {
-            peekQuotesPage(key)?.takeIf { it.token == token }?.let { return it.page }
+        val cached = peekQuotesPage(key)
+        if (shouldServeCachedQuotesPage(force, token, cached?.token)) {
+            return cached!!.page
         }
         val page = repository.listQuotes(businessId, request)
         if (token.isNotEmpty()) rememberQuotesPage(key, token, page, businessId)
@@ -77,17 +78,23 @@ class QuotesService(
 
     suspend fun cancelQuote(request: CancelQuoteRequest): Boolean {
         val businessId = businessId() ?: throw IllegalStateException("No business selected")
-        return repository.cancelQuote(businessId, request)
+        return repository.cancelQuote(businessId, request).also { saved ->
+            if (saved) forgetQuotesPages(businessId)
+        }
     }
 
     suspend fun createQuote(request: CreateQuoteRequest): Quote {
         val businessId = businessId() ?: throw IllegalStateException("No business selected")
-        return repository.createQuote(businessId, request)
+        return repository.createQuote(businessId, request).also {
+            forgetQuotesPages(businessId)
+        }
     }
 
     suspend fun updateQuote(request: UpdateQuoteRequest): Quote {
         val businessId = businessId() ?: throw IllegalStateException("No business selected")
-        return repository.updateQuote(businessId, request)
+        return repository.updateQuote(businessId, request).also {
+            forgetQuotesPages(businessId)
+        }
     }
 
     suspend fun refreshQuoteSettings(): QuoteSettings? {
@@ -122,6 +129,17 @@ class QuotesService(
     fun clearSettings() {
         settingsState.value = null
         storage.deleteObject(CACHE_KEY_SETTINGS)
+    }
+
+    private fun forgetQuotesPages(businessId: Int) {
+        val raw = storage.string(QUOTES_LIST_CACHE_KEY).orEmpty()
+        if (raw.isEmpty()) return
+        val file = runCatching { json.decodeFromString(QuotesListCacheFile.serializer(), raw) }.getOrNull()
+            ?: return
+        val prefix = "$businessId|"
+        val kept = file.pages.filterKeys { !it.startsWith(prefix) }
+        if (kept.size == file.pages.size) return
+        storage.set(QUOTES_LIST_CACHE_KEY, json.encodeToString(QuotesListCacheFile.serializer(), QuotesListCacheFile(kept)))
     }
 
     private fun quotesListCacheKey(businessId: Int, request: ListQuotesRequest): String {
@@ -186,6 +204,12 @@ class QuotesService(
         const val QUOTES_LIST_CACHE_LIMIT = 4
     }
 }
+
+internal fun quotePageAfterId(page: Int, firstPage: Int, lastShownId: Long?): Long? =
+    if (page > firstPage) lastShownId?.takeIf { it > 0L } else null
+
+internal fun shouldServeCachedQuotesPage(force: Boolean, token: String, cachedToken: String?): Boolean =
+    !force && token.isNotEmpty() && token == cachedToken
 
 @Serializable
 private data class QuotesListCachePage(

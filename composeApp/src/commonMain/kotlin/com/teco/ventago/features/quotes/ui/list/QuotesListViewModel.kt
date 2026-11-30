@@ -8,6 +8,7 @@ import com.teco.ventago.features.customers.domain.CustomerService
 import com.teco.ventago.features.customers.domain.models.CustomerListItem
 import com.teco.ventago.features.quotes.domain.QuotesService
 import com.teco.ventago.features.quotes.domain.models.Quote
+import com.teco.ventago.features.quotes.domain.quotePageAfterId
 import com.teco.ventago.features.quotes.domain.models.requests.ListQuotesRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -65,17 +66,21 @@ class QuotesListViewModel(
                     skipInitial = false
                     return@collect
                 }
-                loadQuotes(refresh = true)
+                loadQuotes(refresh = true, force = true)
             }
         }
     }
 
-    fun loadQuotes(refresh: Boolean = false) {
+    private var quoteReloadPending = false
+
+    fun loadQuotes(refresh: Boolean = false, force: Boolean = false) {
         viewModelScope.launch {
             val currentState = _uiState.value
-            if (currentState.isLoading || currentState.refreshing || (!refresh && currentState.noMore)) {
+            if (currentState.isLoading || currentState.refreshing) {
+                if (refresh || force) quoteReloadPending = true
                 return@launch
             }
+            if (!refresh && currentState.noMore) return@launch
 
             val currentPage = if (refresh) INITIAL_PAGE else currentState.page
             _uiState.value = currentState.copy(
@@ -84,13 +89,16 @@ class QuotesListViewModel(
             )
             try {
                 val filters = _uiState.value
-                val afterId = if (currentPage > INITIAL_PAGE) {
-                    _uiState.value.quotes.lastOrNull()?.id
-                } else {
-                    null
-                }
+                val afterId = quotePageAfterId(
+                    page = currentPage,
+                    firstPage = INITIAL_PAGE,
+                    lastShownId = _uiState.value.quotes.lastOrNull()?.id,
+                )
                 val response = withContext(Dispatchers.IO) {
-                    quotesService.listQuotes(filters.toListQuotesRequest(currentPage, PAGE_SIZE, afterId))
+                    quotesService.listQuotes(
+                        filters.toListQuotesRequest(currentPage, PAGE_SIZE, afterId),
+                        force = force,
+                    )
                 }
                 val newQuotes = mergeQuotes(
                     existing = if (refresh) emptyList() else _uiState.value.quotes,
@@ -112,6 +120,11 @@ class QuotesListViewModel(
                     refreshing = false,
                     error = e.message
                 )
+            } finally {
+                if (quoteReloadPending) {
+                    quoteReloadPending = false
+                    loadQuotes(refresh = true, force = true)
+                }
             }
         }
     }
@@ -179,7 +192,7 @@ class QuotesListViewModel(
             quotes = emptyList(),
             noMore = false,
         )
-        loadQuotes(refresh = true)
+        loadQuotes(refresh = true, force = true)
     }
 
     fun clearCustomerSearch() {
@@ -193,7 +206,7 @@ class QuotesListViewModel(
             quotes = emptyList(),
             noMore = false,
         )
-        loadQuotes(refresh = true)
+        loadQuotes(refresh = true, force = true)
     }
 
     fun setCustomerRuc(value: String) {
@@ -226,7 +239,7 @@ class QuotesListViewModel(
 
     fun applyFilters() {
         _uiState.value = _uiState.value.copy(page = INITIAL_PAGE, quotes = emptyList(), noMore = false)
-        loadQuotes(refresh = true)
+        loadQuotes(refresh = true, force = true)
     }
 
     fun clearFilters() {
@@ -237,7 +250,7 @@ class QuotesListViewModel(
             quotes = emptyList(),
             noMore = false
         )
-        loadQuotes(refresh = true)
+        loadQuotes(refresh = true, force = true)
     }
 
     override fun onCleared() {

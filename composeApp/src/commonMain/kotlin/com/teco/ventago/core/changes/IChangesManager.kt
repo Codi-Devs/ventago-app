@@ -12,6 +12,7 @@ interface IChangesManager {
     fun ordersToken(): String = ""
     fun quotesListener(): Flow<Int> = emptyFlow()
     fun quotesToken(): String = ""
+    fun clearQuoteListCache() {}
     fun businessListener(): Flow<Int>
     fun financialListener(): Flow<Int>
     fun customersListener(): Flow<Int>
