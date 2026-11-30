@@ -187,7 +187,7 @@ fun QuotesListScreen(
 
     val pullRefreshState = rememberPullRefreshState(
         refreshing = uiState.refreshing,
-        onRefresh = { viewModel.loadQuotes(refresh = true) }
+        onRefresh = { viewModel.loadQuotes(refresh = true, force = true) }
     )
 
     Column(

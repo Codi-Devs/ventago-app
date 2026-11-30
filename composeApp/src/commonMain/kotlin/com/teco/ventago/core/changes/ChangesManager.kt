@@ -32,6 +32,7 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
     private val menuChanged = MutableStateFlow(1)
     private val inventoryChanged = MutableStateFlow(1)
     private val ordersChanged = MutableStateFlow(1)
+    private val quotesChanged = MutableStateFlow(1)
     private val homeSummaryChanged = MutableStateFlow(1)
     private val businessChanged = MutableStateFlow(1)
     private val financialChanged = MutableStateFlow(1)
@@ -49,13 +50,43 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
     private var pendingInitParams: InitParams? = null
 
     private var initialized = false
+    private var quoteTokenBusinessId: Int? = null
     private val scope = CoroutineScope(Dispatchers.IO)
 
     override fun productsListener(): Flow<Int> = menuChanged
     override fun inventoryListener(): Flow<Int> = inventoryChanged
     override fun ordersListener(): Flow<Int> = ordersChanged
+    override fun quotesListener(): Flow<Int> = quotesChanged
     override fun homeSummaryListener(): Flow<Int> = homeSummaryChanged
     override fun ordersToken(): String = storage.string("changed_orders") ?: ""
+    override fun quotesToken(businessId: Int): String =
+        quoteListToken(this.businessId, quoteTokenBusinessId, businessId, storage.string(quoteCacheStorageKey(businessId)))
+
+    override fun clearQuoteListCache() {
+        storage.string(QUOTE_CACHE_BUSINESSES).orEmpty().split(',')
+            .filter { it.isNotBlank() }
+            .forEach { storage.deleteObject(quoteCacheStorageKey(it.toIntOrNull() ?: return@forEach)) }
+        storage.deleteObject(QUOTE_CACHE_BUSINESSES)
+        storage.deleteObject("quote_cache")
+        storage.deleteObject("quotes_list_pages")
+    }
+
+    private fun quoteCacheStorageKey(id: Int) = "quote_cache:$id"
+
+    private fun storeQuoteToken(id: Int, token: String) {
+        storage.set(quoteCacheStorageKey(id), token)
+        val known = storage.string(QUOTE_CACHE_BUSINESSES).orEmpty()
+            .split(',')
+            .filter { it.isNotBlank() }
+            .toMutableSet()
+        if (known.add(id.toString())) {
+            storage.set(QUOTE_CACHE_BUSINESSES, known.joinToString(","))
+        }
+    }
+
+    private companion object {
+        const val QUOTE_CACHE_BUSINESSES = "quote_cache_businesses"
+    }
     override fun businessListener(): Flow<Int> = businessChanged
     override fun financialListener(): Flow<Int> = financialChanged
     override fun customersListener(): Flow<Int> = customerChanged
@@ -133,6 +164,12 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
                     changedOrdersDB = it.child("changed_orders").value<String?>() ?: ""
                 }
 
+                var quoteCacheDB = ""
+                if (it.child("quote_cache").value != null) {
+                    quoteCacheDB = it.child("quote_cache").value<String?>() ?: ""
+                }
+                if (quoteCacheDB.isNotEmpty()) quoteTokenBusinessId = currentBusinessId
+
                 var homeSummaryCacheDB = ""
                 if (it.child("home_summary_cache").value != null) {
                     homeSummaryCacheDB = it.child("home_summary_cache").value<String?>() ?: ""
@@ -142,6 +179,7 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
                 val changedMenuCache = storage.string("changed_menu") ?: ""
                 val changedInventoryCache = storage.string("changed_inventory") ?: ""
                 val changedOrdersCache = storage.string("changed_orders") ?: ""
+                val quoteCacheLocal = storage.string(quoteCacheStorageKey(currentBusinessId)) ?: ""
                 val homeSummaryCacheLocal = storage.string("home_summary_cache") ?: ""
                 val changedFinancialCache = storage.string("changed_financial") ?: ""
                 val changedCustomerCache = storage.string("customer_cache") ?: ""
@@ -190,6 +228,17 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
                     InventoryChangeTokenAction.EmitInvalidate -> {
                         ordersChanged.update { actual -> actual + 1 }
                         storage.set("changed_orders", changedOrdersDB)
+                    }
+                    InventoryChangeTokenAction.Ignore -> Unit
+                }
+
+                when (resolveInventoryChangeToken(quoteCacheLocal, quoteCacheDB)) {
+                    InventoryChangeTokenAction.StoreOnly -> {
+                        storeQuoteToken(currentBusinessId, quoteCacheDB)
+                    }
+                    InventoryChangeTokenAction.EmitInvalidate -> {
+                        storeQuoteToken(currentBusinessId, quoteCacheDB)
+                        quotesChanged.update { actual -> actual + 1 }
                     }
                     InventoryChangeTokenAction.Ignore -> Unit
                 }
@@ -256,6 +305,7 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
         listenersJob = null
         userId = null
         businessId = null
+        quoteTokenBusinessId = null
         menuId = null
     }
 
@@ -320,4 +370,14 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
         val menuId: Int,
         val userId: Int
     )
+}
+
+internal fun quoteListToken(
+    listenerBusinessId: Int?,
+    seenBusinessId: Int?,
+    requestedBusinessId: Int,
+    storedToken: String?,
+): String {
+    if (listenerBusinessId != requestedBusinessId || seenBusinessId != requestedBusinessId) return ""
+    return storedToken.orEmpty()
 }

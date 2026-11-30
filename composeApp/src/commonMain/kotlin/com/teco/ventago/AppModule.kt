@@ -829,7 +829,8 @@ internal fun appModule() = module {
             logger = get(),
             authService = get(),
             storage = get(),
-            json = json
+            json = json,
+            changesManager = get(),
         )
     }
 
