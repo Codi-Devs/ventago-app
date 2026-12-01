@@ -36,7 +36,9 @@ interface ICustomerProvider {
         size: Int,
         ruc: String? = null,
         email: String? = null,
-        name: String? = null
+        name: String? = null,
+        cursor: String? = null,
+        revision: String? = null
     ): ApiResponse
 
     suspend fun validateRUC(ruc: String, businessId: Int): ApiResponse
@@ -120,7 +122,9 @@ class CustomerProvider(private val client: HttpClient, private val authService: 
         size: Int,
         ruc: String?,
         email: String?,
-        name: String?
+        name: String?,
+        cursor: String?,
+        revision: String?
     ): ApiResponse {
         fun String?.nullIfBlank() = this?.takeIf { it.isNotBlank() }
 
@@ -137,6 +141,8 @@ class CustomerProvider(private val client: HttpClient, private val authService: 
                 ruc.nullIfBlank()?.let { parameters.append("ruc", it) }
                 email.nullIfBlank()?.let { parameters.append("email", it) }
                 name.nullIfBlank()?.let { parameters.append("name", it) }
+                revision.nullIfBlank()?.let { parameters.append("revision", it) }
+                cursor.nullIfBlank()?.let { parameters.append("cursor", it) }
             }
         }
 
@@ -147,7 +153,7 @@ class CustomerProvider(private val client: HttpClient, private val authService: 
         return if (response.error == ApiError.AUTH_001) {
             try {
                 authService.refreshToken(client)
-                listCustomers(businessId, page, size, ruc, email, name)
+                listCustomers(businessId, page, size, ruc, email, name, cursor, revision)
             } catch (_: Exception) {
                 response
             }

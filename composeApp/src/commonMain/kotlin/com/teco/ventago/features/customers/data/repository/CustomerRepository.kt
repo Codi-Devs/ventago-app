@@ -22,7 +22,14 @@ import com.teco.ventago.utils.InvalidRucException
 import com.teco.ventago.utils.isError
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonPrimitive
+
+data class ListedCustomers(
+    val page: Paged<CustomerListItem>,
+    val nextCursor: String = ""
+)
 
 interface ICustomerRepository {
     suspend fun createCustomer(customer: Customer, businessId: Int): CustomerCreatedDto
@@ -32,8 +39,10 @@ interface ICustomerRepository {
         size: Int,
         ruc: String?,
         email: String?,
-        name: String?
-    ): Paged<CustomerListItem>
+        name: String?,
+        cursor: String? = null,
+        revision: String? = null
+    ): ListedCustomers
 
     suspend fun validateRUC(ruc: String, businessId: Int): ValidateRucResponse
     suspend fun validateRUCRegister(ruc: String): ValidateRucResponse
@@ -107,17 +116,23 @@ class CustomerRepository(
         size: Int,
         ruc: String?,
         email: String?,
-        name: String?
-    ): Paged<CustomerListItem> {
+        name: String?,
+        cursor: String?,
+        revision: String?
+    ): ListedCustomers {
         try {
 
-            val response = provider.listCustomers(businessId, page, size, ruc, email, name)
+            val response = provider.listCustomers(businessId, page, size, ruc, email, name, cursor, revision)
             if (response.error.isError()) {
                 throw BadRequestException(response.toJson())
             }
 
             if (response.data is JsonObject) {
-                return json.decodeFromJsonElement<Paged<CustomerListItem>>(response.data)
+                val nextCursor = response.data["next_cursor"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                return ListedCustomers(
+                    json.decodeFromJsonElement<Paged<CustomerListItem>>(response.data),
+                    nextCursor
+                )
             } else {
                 throw BadRequestException(response.toJson())
             }

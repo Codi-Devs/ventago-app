@@ -9,6 +9,7 @@ import com.teco.ventago.features.customers.data.provider.ICustomerProvider
 import com.teco.ventago.features.customers.data.provider.buildCreateCustomerRequestBody
 import com.teco.ventago.features.customers.data.repository.CustomerRepository
 import com.teco.ventago.features.customers.data.repository.ICustomerRepository
+import com.teco.ventago.features.customers.data.repository.ListedCustomers
 import com.teco.ventago.features.customers.data.repository.dto.CustomerCreatedDto
 import com.teco.ventago.features.customers.domain.CustomerService
 import com.teco.ventago.features.customers.domain.models.CreateBillingAddressRequest
@@ -30,6 +31,7 @@ import com.teco.ventago.features.orders.domain.models.Order
 import com.teco.ventago.features.pos.ui.viewmodel.PosState
 import com.teco.ventago.utils.ApiError
 import com.teco.ventago.utils.ApiResponse
+import com.teco.ventago.utils.BadRequestException
 import com.teco.ventago.utils.DuplicateCustomerException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -543,6 +545,47 @@ class CustomerModelsAndOrdersRequestTest {
         assertTrue(changes.customersChangedCalls >= 3)
     }
 
+    @Test
+    fun listCustomersSendsCursorOnlyForThePagedListAndFallsBackOnCursorCodes() = runBlocking {
+        val repository = FakeCustomerRepository()
+        val service = CustomerService(
+            repository = repository,
+            loggerService = FakeLogger(),
+            cache = FakeCacheService(),
+            changesManager = FakeChangesManager(),
+            appScope = CoroutineScope(Dispatchers.IO)
+        )
+
+        service.listCustomers(businessId = 1, page = 0, size = 50)
+        service.listCustomers(businessId = 1, page = 0, size = 10, name = "ana")
+        assertTrue(repository.calls.all { it.cursor == null && it.revision == null })
+
+        repository.calls.clear()
+        repository.nextCursor = "cursor-1"
+        service.listCustomers(businessId = 1, page = 0, size = 10)
+        service.listCustomers(businessId = 1, page = 1, size = 10)
+        assertEquals(null, repository.calls[0].cursor)
+        assertTrue(!repository.calls[0].revision.isNullOrBlank())
+        assertEquals("cursor-1", repository.calls[1].cursor)
+        assertEquals(repository.calls[0].revision, repository.calls[1].revision)
+
+        repository.calls.clear()
+        repository.cursorFailure = BadRequestException("""{"error":"O_RP_002"}""")
+        service.listCustomers(businessId = 1, page = 1, size = 10)
+        assertEquals("cursor-1", repository.calls[0].cursor)
+        assertEquals(null, repository.calls[1].cursor)
+
+        repository.calls.clear()
+        repository.nextCursor = "cursor-2"
+        service.listCustomers(businessId = 1, page = 0, size = 10)
+        repository.calls.clear()
+        repository.cursorFailure = BadRequestException("server")
+        assertFailsWith<BadRequestException> {
+            service.listCustomers(businessId = 1, page = 1, size = 10)
+        }
+        assertEquals(1, repository.calls.size)
+    }
+
     private fun sampleCustomer(name: String): Customer {
         return Customer(
             id = -1,
@@ -592,7 +635,9 @@ class CustomerModelsAndOrdersRequestTest {
             size: Int,
             ruc: String?,
             email: String?,
-            name: String?
+            name: String?,
+            cursor: String?,
+            revision: String?
         ): ApiResponse = successResponse
 
         override suspend fun validateRUC(ruc: String, businessId: Int): ApiResponse = successResponse
@@ -628,7 +673,15 @@ class CustomerModelsAndOrdersRequestTest {
         ): ApiResponse = successResponse
     }
 
+    private data class CustomerListCall(
+        val cursor: String?,
+        val revision: String?
+    )
+
     private class FakeCustomerRepository : ICustomerRepository {
+        val calls = mutableListOf<CustomerListCall>()
+        var nextCursor: String = ""
+        var cursorFailure: Exception? = null
         private var customers = Paged(
             page = 0,
             size = 10,
@@ -667,8 +720,16 @@ class CustomerModelsAndOrdersRequestTest {
             size: Int,
             ruc: String?,
             email: String?,
-            name: String?
-        ): Paged<CustomerListItem> = customers
+            name: String?,
+            cursor: String?,
+            revision: String?
+        ): ListedCustomers {
+            calls += CustomerListCall(cursor, revision)
+            if (!cursor.isNullOrBlank()) {
+                cursorFailure?.let { throw it }
+            }
+            return ListedCustomers(customers, nextCursor)
+        }
 
         override suspend fun validateRUC(ruc: String, businessId: Int): ValidateRucResponse {
             return ValidateRucResponse("1", ruc, "12", "EMPRESA DEMO, S.A.", true)
