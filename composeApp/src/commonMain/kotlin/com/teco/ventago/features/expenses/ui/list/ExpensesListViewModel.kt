@@ -28,6 +28,19 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+internal fun expenseListCursor(page: Int, previous: Expense?): Expense? {
+    if (page <= 1) return null
+    val id = previous?.id ?: return null
+    if (id <= 0L || previous.emissionDate.isNullOrBlank()) return null
+    return previous
+}
+
+internal fun expenseListCursorFromResponse(
+    matchesRequest: Boolean,
+    expenses: List<Expense>,
+    current: Expense?,
+): Expense? = if (matchesRequest) expenses.lastOrNull() else current
+
 class ExpensesListViewModel(
     private val expensesService: ExpensesService,
     private val authService: IAuthService,
@@ -37,6 +50,7 @@ class ExpensesListViewModel(
     private val _uiState = MutableStateFlow(ExpensesListState())
     val uiState: StateFlow<ExpensesListState> = _uiState.asStateFlow()
     private var merchantSearchJob: Job? = null
+    private var listCursor: Expense? = null
 
     init {
         viewModelScope.launch {
@@ -156,6 +170,7 @@ class ExpensesListViewModel(
         viewModelScope.launch {
             val state = _uiState.value
             val currentPage = if (refresh) 1 else state.page
+            if (refresh) listCursor = null
 
             val businessId = expensesService.getBusinessId() ?: return@launch
 
@@ -165,6 +180,7 @@ class ExpensesListViewModel(
             // Check for pending refresh result
             val pending = expensesService.consumePendingRefresh(requestKey)
             if (pending != null) {
+                listCursor = expenseListCursorFromResponse(true, pending.expenses, listCursor)
                 val merged = if (refresh) pending.expenses else state.expenses + pending.expenses
                 val noMore = pending.expenses.isEmpty() ||
                     (pending.size != null && pending.expenses.size < (pending.size))
@@ -207,6 +223,7 @@ class ExpensesListViewModel(
                 }
 
                 expensesService.markCacheHydrated()
+                listCursor = expenseListCursorFromResponse(true, response.expenses, listCursor)
 
                 // Update cache: merge by freshness/completeness so a list page
                 // cannot wipe a richer detail snapshot.
@@ -250,7 +267,9 @@ class ExpensesListViewModel(
                 val currentState = _uiState.value
                 val currentRequest = buildRequest(businessId, 1)
                 val currentKey = Json.encodeToString(currentRequest)
-                if (currentKey != requestKey) {
+                val matchesRequest = currentKey == requestKey
+                listCursor = expenseListCursorFromResponse(matchesRequest, response.expenses, listCursor)
+                if (!matchesRequest) {
                     // Stale response, store for later
                     expensesService.storePendingRefresh(requestKey, response)
                     return@launch
@@ -278,10 +297,13 @@ class ExpensesListViewModel(
 
     private fun buildRequest(businessId: Int, page: Int): ListExpensesRequest {
         val state = _uiState.value
+        val cursor = expenseListCursor(page, listCursor)
         return ListExpensesRequest(
             businessId = businessId,
             page = page,
             pageSize = state.pageSize,
+            afterId = cursor?.id,
+            afterEmissionDate = cursor?.emissionDate,
             startDate = state.startDate?.let { formatStartDate(it) },
             endDate = state.endDate?.let { formatEndDate(it) },
             source = state.source,
