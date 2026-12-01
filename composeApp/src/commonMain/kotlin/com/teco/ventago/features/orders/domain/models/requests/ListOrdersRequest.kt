@@ -19,6 +19,7 @@ data class ListOrdersRequest(
     @SerialName("customer_id") val customerId: Long? = null,
     @SerialName("branch_code") val branchCode: String? = null,
     @SerialName("billing_point_code") val billingPointCode: String? = null,
+    @SerialName("after_id") val afterId: Long? = null,
 )
 
 @OptIn(ExperimentalSerializationApi::class)

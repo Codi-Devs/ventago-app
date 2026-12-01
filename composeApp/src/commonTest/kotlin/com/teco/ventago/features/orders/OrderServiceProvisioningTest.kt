@@ -147,6 +147,36 @@ class OrderServiceProvisioningTest {
         assertFalse(service.isListScopeLocked())
     }
 
+    @Test
+    fun nextPageUsesTheLastIdOfTheReceivedPage() = runTest {
+        val repository = CapturingOrdersRepository()
+        repository.pages += listOf(sampleOrder(900), sampleOrder(890))
+        repository.pages += listOf(sampleOrder(880))
+        val service = OrderService(repository, provisioningService(isPosBuild = false))
+
+        service.loadOrders(businessId = 7)
+        service.loadOrders(businessId = 7)
+
+        assertNull(repository.requests[0].afterId)
+        assertEquals(890L, repository.requests[1].afterId)
+    }
+
+    @Test
+    fun refreshOrderDoesNotMoveTheNextPageCursor() = runTest {
+        val repository = CapturingOrdersRepository()
+        repository.pages += listOf(sampleOrder(900), sampleOrder(890))
+        repository.pages += listOf(sampleOrder(880))
+        repository.ordersById = mapOf(120 to sampleOrder(120))
+        val service = OrderService(repository, provisioningService(isPosBuild = false))
+
+        service.loadOrders(businessId = 7)
+        service.refreshOrder(businessId = 7, orderId = 120)
+        service.loadOrders(businessId = 7)
+
+        assertEquals(890L, repository.requests[1].afterId)
+        assertTrue(service.orders.any { it.id == 120 })
+    }
+
     private fun provisioningService(
         isPosBuild: Boolean,
         agentConfigReader: IPosAgentConfigReader = FakeAgentReader(),
@@ -205,10 +235,12 @@ class OrderServiceProvisioningTest {
 
     private class CapturingOrdersRepository : IOrdersRepository {
         val requests = mutableListOf<ListOrdersRequest>()
+        val pages = mutableListOf<List<Order>>()
+        var ordersById: Map<Int, Order> = emptyMap()
 
         override suspend fun loadOrders(request: ListOrdersRequest): List<Order> {
             requests += request
-            return emptyList()
+            return pages.getOrNull(requests.lastIndex).orEmpty()
         }
 
         override suspend fun loadOrdersPaged(request: ListOrdersRequest): Paged<Order> {
@@ -273,7 +305,8 @@ class OrderServiceProvisioningTest {
             description: String
         ): Boolean = unused()
         override suspend fun findOrderByOrderNumber(businessId: Int, orderNumber: String): Order = unused()
-        override suspend fun findOrderById(businessId: Int, orderId: Int): Order = unused()
+        override suspend fun findOrderById(businessId: Int, orderId: Int): Order =
+            ordersById[orderId] ?: unused()
         override suspend fun findOrderByCUFE(businessId: Int, cufe: String): Order = unused()
 
         private fun <T> unused(): T = error("Unused repository method in this test")
@@ -282,4 +315,20 @@ class OrderServiceProvisioningTest {
     private class NoopLoggerService : ILoggerService {
         override fun sendLog(log: Log) = Unit
     }
+
+    private fun sampleOrder(id: Int): Order = Order(
+        id = id,
+        orderType = "01",
+        businessId = 7,
+        internalNumber = "ORD-$id",
+        currencyCode = "USD",
+        subtotal = "1.00",
+        discountTotal = "0.00",
+        taxableBase = "1.00",
+        taxTotal = "0.07",
+        tipsTotal = "0.00",
+        totalAmount = "1.07",
+        status = 2,
+        createdAt = "2026-12-01T08:00:00-05:00",
+    )
 }
