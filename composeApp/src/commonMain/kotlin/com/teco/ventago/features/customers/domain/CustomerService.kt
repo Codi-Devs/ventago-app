@@ -363,7 +363,8 @@ class CustomerService(
     }
 
     private fun Exception.isCustomerCursorError(): Boolean {
-        return message.orEmpty().contains("customer_cursor")
+        val message = message.orEmpty()
+        return message.contains("O_RP_002") || message.contains("O_RP_005")
     }
 
     private data class CustomerPageChain(
