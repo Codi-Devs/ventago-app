@@ -96,6 +96,7 @@ class OrderService(
     val selectedOrder = MutableStateFlow<Order?>(null)
     private val pageSize = 10
     private var page = INITIAL_PAGE
+    private var lastReceivedPageId: Long? = null
 
     private val mutex = Mutex()
 
@@ -106,6 +107,7 @@ class OrderService(
         orders.clear()
         ordersFlow.value = emptyList()
         page = INITIAL_PAGE
+        lastReceivedPageId = null
         selectedOrder.value = null
     }
 
@@ -139,6 +141,7 @@ class OrderService(
         ) ?: return emptyOrdersForUnprovisionedPos()
         val cacheKey = ordersListCacheKey(request)
         val token = changesManager?.ordersToken().orEmpty()
+        if (request.page == INITIAL_PAGE) lastReceivedPageId = null
         if (!force) {
             val cached = peekOrdersList(cacheKey)
             if (cached != null && token.isNotEmpty() && cached.token == token) {
@@ -147,6 +150,7 @@ class OrderService(
                 } else {
                     appendOrders(cached.items)
                 }
+                rememberPageCursor(cached.items)
                 page += 1
                 return ordersFlow.value
             }
@@ -157,7 +161,7 @@ class OrderService(
         val afterId = orderListAfterId(
             page = request.page,
             firstPage = INITIAL_PAGE,
-            lastShownId = orders.lastOrNull()?.id?.toLong(),
+            lastShownId = lastReceivedPageId,
         )
         val pageRequest = if (request.afterId == null && afterId != null) {
             request.copy(afterId = afterId)
@@ -168,6 +172,7 @@ class OrderService(
         if (newOrders.isEmpty()) {
             return emptyList()
         }
+        rememberPageCursor(newOrders)
 
         mutex.withLock {
             val base = if (request.page == INITIAL_PAGE) emptyList() else orders.toList()
@@ -196,6 +201,7 @@ class OrderService(
     ): List<Order> {
         mutex.withLock {
             page = INITIAL_PAGE
+            lastReceivedPageId = null
         }
         return loadOrders(
             businessId = businessId,
@@ -237,6 +243,7 @@ class OrderService(
     ): List<Order> {
         mutex.withLock {
             page = INITIAL_PAGE
+            lastReceivedPageId = null
             orders.clear()
             ordersFlow.value = emptyList()
         }
@@ -301,8 +308,13 @@ class OrderService(
             orders.clear()
             ordersFlow.value = emptyList()
             page = INITIAL_PAGE
+            lastReceivedPageId = null
         }
         return emptyList()
+    }
+
+    private fun rememberPageCursor(items: List<Order>) {
+        lastReceivedPageId = items.lastOrNull()?.id?.toLong()?.takeIf { it > 0L }
     }
 
     suspend fun cancelOrder(
