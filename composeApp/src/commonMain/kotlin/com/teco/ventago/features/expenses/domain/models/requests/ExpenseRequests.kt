@@ -16,7 +16,9 @@ data class ListExpensesRequest(
     @SerialName("issuer_ruc") val issuerRuc: String? = null,
     @SerialName("invoice_number") val invoiceNumber: String? = null,
     @SerialName("categorization_status") val categorizationStatus: String? = null,
-    @SerialName("merchant_id") val merchantId: Long? = null
+    @SerialName("merchant_id") val merchantId: Long? = null,
+    @SerialName("after_id") val afterId: Long? = null,
+    @SerialName("after_emission_date") val afterEmissionDate: String? = null
 )
 
 @Serializable
