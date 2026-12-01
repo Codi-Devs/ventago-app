@@ -32,6 +32,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock.System.now
 import kotlin.time.ExperimentalTime
 
+private const val customerRefreshPageSize = 50
+
 class CustomerService(
     private val repository: ICustomerRepository,
     private val loggerService: ILoggerService,
@@ -44,6 +46,7 @@ class CustomerService(
     private val loadMutex = Mutex()
     private var currentBusinessId: Int? = null
     private var changesJob: Job? = null
+    private val customerPageChains = mutableMapOf<String, CustomerPageChain>()
 
     var editingCustomer: CustomerListItem? = null
 
@@ -104,7 +107,8 @@ class CustomerService(
         email: String? = null,
         name: String? = null
     ): Paged<CustomerListItem> {
-        val customers = repository.listCustomers(businessId, page, size, ruc, email, name)
+        val listed = loadCustomerPage(businessId, page, size, ruc, email, name)
+        val customers = listed.page
         val mergedCustomers = if (page <= 0) {
             customers
         } else {
@@ -116,6 +120,50 @@ class CustomerService(
         state.value = mergedCustomers
         saveCache(mergedCustomers, ignoreChange = true)
         return mergedCustomers
+    }
+
+    private suspend fun loadCustomerPage(
+        businessId: Int,
+        page: Int,
+        size: Int,
+        ruc: String?,
+        email: String?,
+        name: String?
+    ) = if (size >= customerRefreshPageSize || !name.isNullOrBlank()) {
+        repository.listCustomers(businessId, page, size, ruc, email, name)
+    } else {
+        val key = listOf(
+            businessId,
+            size,
+            ruc.orEmpty().trim(),
+            email.orEmpty().trim(),
+            name.orEmpty().trim()
+        ).joinToString("|")
+        val chain = customerPageChains.getOrPut(key) { CustomerPageChain(newCustomerRevision()) }
+        val cursor = if (page > 0) chain.nextCursors[page - 1].orEmpty() else ""
+        if (page <= 0) {
+            chain.nextCursors.clear()
+        }
+        val listed = try {
+            repository.listCustomers(
+                businessId,
+                page,
+                size,
+                ruc,
+                email,
+                name,
+                cursor.takeIf { it.isNotBlank() },
+                chain.revision
+            )
+        } catch (error: Exception) {
+            if (cursor.isBlank() || !error.isCustomerCursorError()) throw error
+            chain.nextCursors.clear()
+            repository.listCustomers(businessId, page, size, ruc, email, name, null, chain.revision)
+        }
+        if (listed.nextCursor.isNotBlank()) {
+            chain.nextCursors[page] = listed.nextCursor
+        }
+        listed
     }
 
     suspend fun searchCustomersByName(
@@ -132,7 +180,7 @@ class CustomerService(
             ruc = null,
             email = null,
             name = name
-        ).items.take(limit)
+        ).page.items.take(limit)
     }
 
     suspend fun findCustomersByRuc(
@@ -149,7 +197,7 @@ class CustomerService(
             ruc = ruc.trim(),
             email = null,
             name = null
-        ).items.take(limit)
+        ).page.items.take(limit)
     }
 
     suspend fun validateRUC(ruc: String, businessId: Int): ValidateRucResponse {
@@ -250,7 +298,7 @@ class CustomerService(
         }
         val businessId = currentBusinessId ?: return
         loadMutex.withLock {
-            runCatching { repository.listCustomers(businessId, 0, 50, null, null, null) }
+            runCatching { repository.listCustomers(businessId, 0, 50, null, null, null).page }
                 .onSuccess { customers ->
                     state.value = customers
                     saveCache(customers, ignoreChange = true)
@@ -304,8 +352,24 @@ class CustomerService(
         currentBusinessId = null
         changesJob?.cancel()
         changesJob = null
+        customerPageChains.clear()
         state.value = empty()
     }
+
+    private fun newCustomerRevision(): String = buildString {
+        repeat(4) {
+            append(kotlin.random.Random.nextInt().toUInt().toString(16))
+        }
+    }
+
+    private fun Exception.isCustomerCursorError(): Boolean {
+        return message.orEmpty().contains("customer_cursor")
+    }
+
+    private data class CustomerPageChain(
+        val revision: String,
+        val nextCursors: MutableMap<Int, String> = mutableMapOf()
+    )
 
     private fun empty(): Paged<CustomerListItem> {
         return Paged(

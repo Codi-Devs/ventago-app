@@ -9,6 +9,7 @@ import com.teco.ventago.features.customers.data.provider.ICustomerProvider
 import com.teco.ventago.features.customers.data.provider.buildCreateCustomerRequestBody
 import com.teco.ventago.features.customers.data.repository.CustomerRepository
 import com.teco.ventago.features.customers.data.repository.ICustomerRepository
+import com.teco.ventago.features.customers.data.repository.ListedCustomers
 import com.teco.ventago.features.customers.data.repository.dto.CustomerCreatedDto
 import com.teco.ventago.features.customers.domain.CustomerService
 import com.teco.ventago.features.customers.domain.models.CreateBillingAddressRequest
@@ -592,7 +593,9 @@ class CustomerModelsAndOrdersRequestTest {
             size: Int,
             ruc: String?,
             email: String?,
-            name: String?
+            name: String?,
+            cursor: String?,
+            revision: String?
         ): ApiResponse = successResponse
 
         override suspend fun validateRUC(ruc: String, businessId: Int): ApiResponse = successResponse
@@ -667,8 +670,10 @@ class CustomerModelsAndOrdersRequestTest {
             size: Int,
             ruc: String?,
             email: String?,
-            name: String?
-        ): Paged<CustomerListItem> = customers
+            name: String?,
+            cursor: String?,
+            revision: String?
+        ): ListedCustomers = ListedCustomers(customers)
 
         override suspend fun validateRUC(ruc: String, businessId: Int): ValidateRucResponse {
             return ValidateRucResponse("1", ruc, "12", "EMPRESA DEMO, S.A.", true)
