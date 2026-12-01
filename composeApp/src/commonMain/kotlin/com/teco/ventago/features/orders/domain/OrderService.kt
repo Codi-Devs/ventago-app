@@ -154,7 +154,17 @@ class OrderService(
                 replaceOrders(cached.items)
             }
         }
-        val newOrders = repository.loadOrders(request)
+        val afterId = orderListAfterId(
+            page = request.page,
+            firstPage = INITIAL_PAGE,
+            lastShownId = orders.lastOrNull()?.id?.toLong(),
+        )
+        val pageRequest = if (request.afterId == null && afterId != null) {
+            request.copy(afterId = afterId)
+        } else {
+            request
+        }
+        val newOrders = repository.loadOrders(pageRequest)
         if (newOrders.isEmpty()) {
             return emptyList()
         }
@@ -771,6 +781,9 @@ class OrderService(
         }
     }
 }
+
+internal fun orderListAfterId(page: Int, firstPage: Int, lastShownId: Long?): Long? =
+    if (page > firstPage) lastShownId?.takeIf { it > 0L } else null
 
 @Serializable
 private data class OrdersListCacheFile(

@@ -37,6 +37,21 @@ class ListOrdersRequestTest {
         assertFalse(encoded.containsKey("customer_id"))
         assertFalse(encoded.containsKey("branch_code"))
         assertFalse(encoded.containsKey("billing_point_code"))
+        assertFalse(encoded.containsKey("after_id"))
+    }
+
+    @Test
+    fun nextPageIncludesAfterId() {
+        val request = ListOrdersRequest(
+            businessId = 4,
+            page = 2,
+            pageSize = 10,
+            afterId = 80L
+        )
+
+        val encoded = Json.parseToJsonElement(request.toApiJsonString()).jsonObject
+
+        assertEquals(80, encoded["after_id"]?.jsonPrimitive?.content?.toLong())
     }
 
     @Test
