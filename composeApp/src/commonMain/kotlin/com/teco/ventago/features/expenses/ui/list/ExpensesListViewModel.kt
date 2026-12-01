@@ -35,6 +35,12 @@ internal fun expenseListCursor(page: Int, previous: Expense?): Expense? {
     return previous
 }
 
+internal fun expenseListCursorFromResponse(
+    matchesRequest: Boolean,
+    expenses: List<Expense>,
+    current: Expense?,
+): Expense? = if (matchesRequest) expenses.lastOrNull() else current
+
 class ExpensesListViewModel(
     private val expensesService: ExpensesService,
     private val authService: IAuthService,
@@ -174,6 +180,7 @@ class ExpensesListViewModel(
             // Check for pending refresh result
             val pending = expensesService.consumePendingRefresh(requestKey)
             if (pending != null) {
+                listCursor = expenseListCursorFromResponse(true, pending.expenses, listCursor)
                 val merged = if (refresh) pending.expenses else state.expenses + pending.expenses
                 val noMore = pending.expenses.isEmpty() ||
                     (pending.size != null && pending.expenses.size < (pending.size))
@@ -216,7 +223,7 @@ class ExpensesListViewModel(
                 }
 
                 expensesService.markCacheHydrated()
-                listCursor = response.expenses.lastOrNull()
+                listCursor = expenseListCursorFromResponse(true, response.expenses, listCursor)
 
                 // Update cache: merge by freshness/completeness so a list page
                 // cannot wipe a richer detail snapshot.
@@ -255,13 +262,14 @@ class ExpensesListViewModel(
                     expensesService.listExpenses(request)
                 }
                 expensesService.markCacheHydrated()
-                listCursor = response.expenses.lastOrNull()
 
                 // Check if filters/page changed while syncing
                 val currentState = _uiState.value
                 val currentRequest = buildRequest(businessId, 1)
                 val currentKey = Json.encodeToString(currentRequest)
-                if (currentKey != requestKey) {
+                val matchesRequest = currentKey == requestKey
+                listCursor = expenseListCursorFromResponse(matchesRequest, response.expenses, listCursor)
+                if (!matchesRequest) {
                     // Stale response, store for later
                     expensesService.storePendingRefresh(requestKey, response)
                     return@launch
