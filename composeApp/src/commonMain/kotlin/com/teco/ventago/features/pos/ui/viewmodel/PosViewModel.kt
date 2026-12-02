@@ -75,6 +75,7 @@ import com.teco.ventago.features.pos.domain.resolveCartAdditionalInfo
 import com.teco.ventago.features.printers.domain.PrinterService
 import com.teco.ventago.features.printers.domain.model.PrintContext
 import com.teco.ventago.features.printers.domain.model.TicketDocumentPayload
+import com.teco.ventago.features.pos.domain.fiscalReferenceIssueDatetime
 import com.teco.ventago.features.pos.domain.models.CartLine
 import com.teco.ventago.features.pos.domain.models.Discount
 import com.teco.ventago.features.pos.domain.models.Money
@@ -481,6 +482,7 @@ class PosViewModel(
                 enabledSelectionDocType = false,
                 referencedNoteCUFE = args.cufe,
                 referencedCreatedAt = args.createdAt,
+                referencedEmissionAt = args.emissionDate,
                 originalInvoiceNumber = "",
                 originalInvoiceNumberError = null,
                 originalInvoiceEmissionDateIso = "",
@@ -1246,6 +1248,7 @@ class PosViewModel(
                 globalOtherChargesCents = 0L,
                 referencedNoteCUFE = "",
                 referencedCreatedAt = "",
+                referencedEmissionAt = "",
                 maxCreditNoteAmountCents = null,
                 sourceOrderNumber = null,
                 originalInvoiceNumber = "",
@@ -1443,6 +1446,7 @@ class PosViewModel(
                 globalOtherChargesCents = data.globalOtherChargesCents,
                 referencedNoteCUFE = "",
                 referencedCreatedAt = "",
+                referencedEmissionAt = "",
                 maxCreditNoteAmountCents = null,
                 sourceOrderNumber = null,
                 originalInvoiceNumber = "",
@@ -2396,12 +2400,15 @@ class PosViewModel(
 
         var references: List<References>? = null
         if (state.referencedNoteCUFE.isNotEmpty()) {
-            // Convert UTC timestamp to Panama timezone
-            val panamaIssueDatetime = convertUtcToPanamaTimezone(state.referencedCreatedAt)
+            val referenceIssueDatetime = if (state.referencedEmissionAt.isNotBlank()) {
+                fiscalReferenceIssueDatetime(state.referencedEmissionAt)
+            } else {
+                convertUtcToPanamaTimezone(state.referencedCreatedAt)
+            }
             references = listOf(
                 References(
                     legalName = "", // Empty backend fills this with business name
-                    issueDatetime = panamaIssueDatetime,
+                    issueDatetime = referenceIssueDatetime,
                     referenceNumber = ReferenceNumber(
                         type = "cufe", // For now only cufe references allowed
                         number = state.referencedNoteCUFE

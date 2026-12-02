@@ -2004,6 +2004,7 @@ data class PosNoteRoute(
     val op: String,         // "04" (crédito) or "05" (débito)
     val cufe: String,       // order externalInvoiceNumber (CUFE)
     val createdAt: String,   // ISO-8601 or whatever your POS expects
+    val emissionDate: String = "",
     // Customer data
     val customerId: Int? = null,
     val customerName: String? = null,
