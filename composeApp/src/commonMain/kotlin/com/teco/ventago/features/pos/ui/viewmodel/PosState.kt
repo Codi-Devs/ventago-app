@@ -419,6 +419,7 @@ data class PosState(
     // Reference Note CUFE
     val referencedNoteCUFE: String = "",
     val referencedCreatedAt: String = "",
+    val referencedEmissionAt: String = "",
     val maxCreditNoteAmountCents: Long? = null,
     val sourceOrderNumber: String? = null,
     val originalInvoiceNumber: String = "",

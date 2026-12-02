@@ -481,6 +481,7 @@ class PosViewModel(
                 enabledSelectionDocType = false,
                 referencedNoteCUFE = args.cufe,
                 referencedCreatedAt = args.createdAt,
+                referencedEmissionAt = args.emissionDate,
                 originalInvoiceNumber = "",
                 originalInvoiceNumberError = null,
                 originalInvoiceEmissionDateIso = "",
@@ -1246,6 +1247,7 @@ class PosViewModel(
                 globalOtherChargesCents = 0L,
                 referencedNoteCUFE = "",
                 referencedCreatedAt = "",
+                referencedEmissionAt = "",
                 maxCreditNoteAmountCents = null,
                 sourceOrderNumber = null,
                 originalInvoiceNumber = "",
@@ -1443,6 +1445,7 @@ class PosViewModel(
                 globalOtherChargesCents = data.globalOtherChargesCents,
                 referencedNoteCUFE = "",
                 referencedCreatedAt = "",
+                referencedEmissionAt = "",
                 maxCreditNoteAmountCents = null,
                 sourceOrderNumber = null,
                 originalInvoiceNumber = "",
@@ -2396,12 +2399,15 @@ class PosViewModel(
 
         var references: List<References>? = null
         if (state.referencedNoteCUFE.isNotEmpty()) {
-            // Convert UTC timestamp to Panama timezone
-            val panamaIssueDatetime = convertUtcToPanamaTimezone(state.referencedCreatedAt)
+            val referenceIssueDatetime = if (state.referencedEmissionAt.isNotBlank()) {
+                fiscalReferenceIssueDatetime(state.referencedEmissionAt)
+            } else {
+                convertUtcToPanamaTimezone(state.referencedCreatedAt)
+            }
             references = listOf(
                 References(
                     legalName = "", // Empty backend fills this with business name
-                    issueDatetime = panamaIssueDatetime,
+                    issueDatetime = referenceIssueDatetime,
                     referenceNumber = ReferenceNumber(
                         type = "cufe", // For now only cufe references allowed
                         number = state.referencedNoteCUFE
@@ -5574,6 +5580,34 @@ class PosViewModel(
         val total = amountToCharge()
         val allocated = manualPaidSum() + installmentsSum()
         return (total - allocated).coerceAtLeast(0L)
+    }
+
+    /**
+     * FechaDFRef must be the referenced invoice emission instant.
+     * Example: "2026-11-30T00:00:00Z" stays "2026-11-30T00:00:00Z".
+     */
+    private fun fiscalReferenceIssueDatetime(raw: String): String {
+        val value = raw.trim().replace(' ', 'T')
+        if (value.isEmpty()) return value
+        val withOffset = when {
+            value.endsWith("Z", ignoreCase = true) -> value
+            value.length >= 25 && (value[value.length - 6] == '+' || value[value.length - 6] == '-') -> value
+            value.length >= 19 -> value.take(19) + "Z"
+            value.length == 10 -> value + "T00:00:00Z"
+            else -> return raw.trim()
+        }
+        return try {
+            val utc = Instant.parse(withOffset).toLocalDateTime(TimeZone.UTC)
+            val year = utc.year.toString().padStart(4, '0')
+            val month = utc.monthNumber.toString().padStart(2, '0')
+            val day = utc.dayOfMonth.toString().padStart(2, '0')
+            val hour = utc.hour.toString().padStart(2, '0')
+            val minute = utc.minute.toString().padStart(2, '0')
+            val second = utc.second.toString().padStart(2, '0')
+            "$year-$month-${day}T$hour:$minute:${second}Z"
+        } catch (_: Exception) {
+            raw.trim()
+        }
     }
 
     /**
