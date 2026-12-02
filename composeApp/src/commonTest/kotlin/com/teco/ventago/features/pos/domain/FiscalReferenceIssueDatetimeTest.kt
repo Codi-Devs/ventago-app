@@ -16,13 +16,13 @@ class FiscalReferenceIssueDatetimeTest {
     }
 
     @Test
-    fun convertsPanamaOffsetToUtc() {
-        assertEquals("2026-12-01T01:00:00Z", fiscalReferenceIssueDatetime("2026-11-30T20:00:00-05:00"))
+    fun keepsPanamaOffsetClock() {
+        assertEquals("2026-11-30T20:00:00Z", fiscalReferenceIssueDatetime("2026-11-30T20:00:00-05:00"))
     }
 
     @Test
-    fun convertsPositiveOffsetToUtc() {
-        assertEquals("2026-11-30T15:00:00Z", fiscalReferenceIssueDatetime("2026-11-30T20:00:00+05:00"))
+    fun keepsPositiveOffsetClock() {
+        assertEquals("2026-11-30T20:00:00Z", fiscalReferenceIssueDatetime("2026-11-30T20:00:00+05:00"))
     }
 
     @Test
