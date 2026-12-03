@@ -534,7 +534,7 @@ class CustomerModelsAndOrdersRequestTest {
         )
 
         repeat(40) {
-            if (cache.savedValues.isNotEmpty() && changes.customersChangedCalls >= 3) return@repeat
+            if (cache.savedValues.isNotEmpty()) return@repeat
             delay(10)
         }
 
@@ -542,7 +542,7 @@ class CustomerModelsAndOrdersRequestTest {
         assertTrue(customers.items.any { it.id == created.id })
         assertTrue(customers.items.none { it.id == 1L })
         assertTrue(cache.savedValues.isNotEmpty())
-        assertTrue(changes.customersChangedCalls >= 3)
+        assertEquals(0, changes.customersChangedCalls)
     }
 
     @Test

@@ -335,11 +335,8 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
     }
 
     override suspend fun customersChanged() {
-        if (!initialized) return
-        val changesRef = db.reference("changes/$businessId")
-        val uniqueId = randomUUID()
-        storage.set("customer_cache", uniqueId)
-        changesRef.child("customer_cache").setValue(uniqueId)
+        // Backend owns changes/{businessId}/customer_cache.
+        // A UID written here races that token and makes the listener refresh again.
     }
 
     override suspend fun branchesChanged() {
