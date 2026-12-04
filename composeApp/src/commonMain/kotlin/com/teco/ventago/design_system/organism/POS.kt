@@ -325,10 +325,7 @@ fun CartOrganism(
                             }
                         }
 
-                        if (customer.email != null && customer.email.isNotEmpty() && !customer.email.contains(
-                                "pos.com"
-                            )
-                        ) {
+                        if (!customer.email.isNullOrEmpty()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth()
                                     .padding(bottom = 8.dp, start = 24.dp, end = 16.dp),

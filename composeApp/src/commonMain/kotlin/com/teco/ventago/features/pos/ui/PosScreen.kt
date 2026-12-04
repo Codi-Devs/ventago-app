@@ -66,6 +66,7 @@ import com.teco.ventago.design_system.theme.bodyMedium
 import com.teco.ventago.design_system.theme.bodySmall
 import com.teco.ventago.design_system.theme.labelMedium
 import com.teco.ventago.design_system.theme.vanishedBackgroundColor
+import com.teco.ventago.features.customers.domain.models.displayCustomerEmail
 import com.teco.ventago.features.customers.ui.form.viewmodel.CustomerCountryOption
 import com.teco.ventago.features.pos.ui.viewmodel.PosState
 import com.teco.ventago.features.pos.ui.viewmodel.PosViewModel
@@ -586,9 +587,10 @@ private fun CustomerSelectorCard(
                             ?: stringResource(Res.string.pos_customer_type_final_title),
                         style = MaterialTheme.typography.bodyLarge
                     )
-                    if (!uiState.finalEmail.isNullOrBlank()) {
+                    val visibleFinalEmail = uiState.finalEmail.displayCustomerEmail()
+                    if (!visibleFinalEmail.isNullOrBlank()) {
                         Text(
-                            uiState.finalEmail!!,
+                            visibleFinalEmail,
                             style = bodyMedium(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -833,7 +835,7 @@ private fun AdditionalInfoCollapsibleCard(
                     imeAction = ImeAction.Next
                 )
                 DMOutlinedTextField(
-                    text = finalEmail ?: "",
+                    text = finalEmail.displayCustomerEmail() ?: "",
                     label = "Email (opcional)",
                     modifier = Modifier.padding(vertical = 6.dp),
                     onChange = onFinalEmail,

@@ -1,5 +1,6 @@
 package com.teco.ventago.features.orders.ui.order_details
 
+import com.teco.ventago.features.customers.domain.models.displayCustomerEmail
 import com.teco.ventago.features.customers.ui.form.viewmodel.CustomerCountries
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -2598,8 +2599,8 @@ private fun OrderCustomerCard(customer: com.teco.ventago.features.orders.domain.
                 InfoRow("RUC", ruc)
             }
 
-            val emailValue = customer.email
-            if (emailValue != null && emailValue.isNotEmpty() && !emailValue.contains("pos.com")) {
+            val emailValue = customer.email.displayCustomerEmail()
+            if (!emailValue.isNullOrEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 InfoRow(stringResource(Res.string.email), emailValue)
             }

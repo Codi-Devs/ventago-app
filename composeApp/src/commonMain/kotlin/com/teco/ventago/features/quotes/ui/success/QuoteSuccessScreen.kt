@@ -59,6 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 import ventago.composeapp.generated.resources.Res
 import ventago.composeapp.generated.resources.cancel
 import ventago.composeapp.generated.resources.download_pdf
+import com.teco.ventago.features.customers.domain.models.displayCustomerEmail
 import ventago.composeapp.generated.resources.email
 import ventago.composeapp.generated.resources.invalid_email
 import ventago.composeapp.generated.resources.new_quote
@@ -79,7 +80,7 @@ fun QuoteSuccessScreen(
     val scope = rememberCoroutineScope()
     val invalidEmailText = stringResource(Res.string.invalid_email)
     val quoteNumber = uiState.lastQuoteNumber?.ifBlank { null }
-    val defaultEmail = uiState.finalEmail ?: uiState.customer?.email.orEmpty()
+    val defaultEmail = (uiState.finalEmail ?: uiState.customer?.email).displayCustomerEmail().orEmpty()
     var showEmailSheet by remember { mutableStateOf(false) }
     var emailInput by remember { mutableStateOf(defaultEmail) }
     var emailError by remember { mutableStateOf<String?>(null) }

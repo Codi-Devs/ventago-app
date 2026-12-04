@@ -10,6 +10,7 @@ import com.teco.ventago.features.customers.ui.form.viewmodel.CustomerCountryOpti
 import com.teco.ventago.features.customers.domain.models.CustomerAddress
 import com.teco.ventago.features.customers.domain.models.Customer
 import com.teco.ventago.features.customers.domain.models.CustomerListItem
+import com.teco.ventago.features.customers.domain.models.displayCustomerEmail
 import com.teco.ventago.features.invoicing.domain.PostCreateInvoiceWarningState
 import com.teco.ventago.features.invoicing.domain.models.BottomNoteSettings
 import com.teco.ventago.features.invoicing.domain.models.InvoiceStatus
@@ -629,7 +630,7 @@ fun PosState.cartCustomerDisplay(): PosCartCustomerDisplay? {
         )
         return PosCartCustomerDisplay(
             name = savedCustomer.name,
-            email = savedCustomer.email?.trim()?.takeIf { it.isNotEmpty() },
+            email = savedCustomer.email.displayCustomerEmail(),
             identificationLabel = identification.label,
             identificationValue = identification.value,
             isRegisteredCustomer = true,
@@ -640,7 +641,7 @@ fun PosState.cartCustomerDisplay(): PosCartCustomerDisplay? {
     if (finalCustomer != true) return null
 
     val normalizedName = finalName?.trim()?.takeIf { it.isNotEmpty() }
-    val normalizedEmail = finalEmail?.trim()?.takeIf { it.isNotEmpty() }
+    val normalizedEmail = finalEmail.displayCustomerEmail()
     val normalizedIdNumber = finalIdNumber?.trim()?.takeIf { it.isNotEmpty() }
     val hasTypedIdentity = normalizedName != null || normalizedEmail != null || normalizedIdNumber != null
     if (!hasTypedIdentity) return null

@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.teco.ventago.features.customers.domain.models.displayCustomerEmail
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -210,7 +211,7 @@ private fun QuoteDetailsContent(
     val items = quote.lines.orEmpty()
     val totals = quote.totals
     val customerName = quote.finalCustomerInfo?.name ?: quote.customerName.orEmpty()
-    val customerEmail = quote.finalCustomerInfo?.email ?: quote.customerEmail.orEmpty()
+    val customerEmail = (quote.finalCustomerInfo?.email ?: quote.customerEmail).displayCustomerEmail().orEmpty()
     val customerPhone = quote.finalCustomerInfo?.phone ?: quote.customerPhone.orEmpty()
     val customerRuc = quote.customerRuc.orEmpty()
     val hasCustomerInfo = listOf(customerName, customerEmail, customerPhone, customerRuc)
@@ -575,7 +576,7 @@ fun QuoteDetailsActions(
 
     LaunchedEffect(showEmailSheet, quote?.customerEmail, quote?.finalCustomerInfo?.email) {
         if (showEmailSheet && emailInput.isBlank()) {
-            emailInput = (quote?.finalCustomerInfo?.email ?: quote?.customerEmail).orEmpty()
+            emailInput = (quote?.finalCustomerInfo?.email ?: quote?.customerEmail).displayCustomerEmail().orEmpty()
         }
     }
 

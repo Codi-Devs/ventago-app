@@ -71,6 +71,32 @@ class PosFinalCustomerValidationTest {
     }
 
     @Test
+    fun cartCustomerDisplayHidesPlaceholderEmail() {
+        val saved = PosState(
+            customer = CustomerListItem(
+                id = 11L,
+                name = "Cliente sin correo",
+                email = "noemail@pos.com",
+                ruc = "1234567-8-901234",
+                status = 1,
+                invoiceCustomer = 1,
+                updatedAt = 123L
+            )
+        ).cartCustomerDisplay()
+        val finalCustomer = PosState(
+            finalCustomer = true,
+            finalName = "Ana",
+            finalEmail = " NoEmail@pos.com "
+        ).cartCustomerDisplay()
+
+        assertNotNull(saved)
+        assertNull(saved.email)
+        assertNotNull(finalCustomer)
+        assertNull(finalCustomer.email)
+        assertEquals("Ana", finalCustomer.name)
+    }
+
+    @Test
     fun cartCustomerDisplayPrioritizesSavedCustomerSelection() {
         val display = PosState(
             customer = CustomerListItem(
