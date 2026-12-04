@@ -118,7 +118,7 @@ class CustomerService(
             )
         }
         state.value = mergedCustomers
-            saveCache(mergedCustomers)
+        saveCache(mergedCustomers)
         return mergedCustomers
     }
 

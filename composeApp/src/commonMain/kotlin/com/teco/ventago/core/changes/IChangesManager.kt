@@ -25,7 +25,6 @@ interface IChangesManager {
     suspend fun businessChanged()
     suspend fun branchesChanged()
     suspend fun financialChanged()
-    suspend fun customersChanged()
     suspend fun userChanged()
     fun removeListeners()
     fun initialize(businessId: Int, menuId: Int, userId: Int)

@@ -346,7 +346,6 @@ class AuthServiceTest {
                 override suspend fun businessChanged() = Unit
                 override suspend fun branchesChanged() = Unit
                 override suspend fun financialChanged() = Unit
-                override suspend fun customersChanged() = Unit
                 override suspend fun userChanged() = Unit
                 override fun removeListeners() { cleanup("listeners") }
                 override fun initialize(businessId: Int, menuId: Int, userId: Int) = Unit

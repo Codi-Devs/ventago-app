@@ -542,7 +542,6 @@ class CustomerModelsAndOrdersRequestTest {
         assertTrue(customers.items.any { it.id == created.id })
         assertTrue(customers.items.none { it.id == 1L })
         assertTrue(cache.savedValues.isNotEmpty())
-        assertEquals(0, changes.customersChangedCalls)
     }
 
     @Test
@@ -799,8 +798,6 @@ class CustomerModelsAndOrdersRequestTest {
     }
 
     private class FakeChangesManager : IChangesManager {
-        var customersChangedCalls = 0
-
         override fun productsListener(): Flow<Int> = emptyFlow()
         override fun businessListener(): Flow<Int> = emptyFlow()
         override fun financialListener(): Flow<Int> = emptyFlow()
@@ -813,10 +810,6 @@ class CustomerModelsAndOrdersRequestTest {
         override suspend fun businessChanged() = Unit
         override suspend fun branchesChanged() = Unit
         override suspend fun financialChanged() = Unit
-        override suspend fun customersChanged() {
-            customersChangedCalls++
-        }
-
         override suspend fun userChanged() = Unit
         override fun removeListeners() = Unit
         override fun initialize(businessId: Int, menuId: Int, userId: Int) = Unit
