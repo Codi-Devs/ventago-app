@@ -230,41 +230,29 @@ object NavTransitions {
     // ========== STYLE 6: Material Slide (with subtle scale) ==========
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.materialSlideEnter(): EnterTransition {
         return slideInHorizontally(
-            initialOffsetX = { fullWidth -> (fullWidth * 0.3f).toInt() },
-            animationSpec = tween(350, easing = FastOutSlowInEasing)
-        ) + fadeIn(tween(300, easing = FastOutSlowInEasing)) + scaleIn(
-            initialScale = 0.95f,
-            animationSpec = tween(350, easing = FastOutSlowInEasing)
+            initialOffsetX = { fullWidth -> fullWidth },
+            animationSpec = tween(250, easing = FastOutSlowInEasing)
         )
     }
 
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.materialSlideExit(): ExitTransition {
         return slideOutHorizontally(
-            targetOffsetX = { fullWidth -> (-fullWidth * 0.3f).toInt() },
-            animationSpec = tween(300, easing = FastOutSlowInEasing)
-        ) + fadeOut(tween(250, easing = FastOutSlowInEasing)) + scaleOut(
-            targetScale = 0.95f,
-            animationSpec = tween(300, easing = FastOutSlowInEasing)
+            targetOffsetX = { fullWidth -> -fullWidth },
+            animationSpec = tween(250, easing = FastOutSlowInEasing)
         )
     }
 
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.materialSlidePopEnter(): EnterTransition {
         return slideInHorizontally(
-            initialOffsetX = { fullWidth -> (-fullWidth * 0.3f).toInt() },
-            animationSpec = tween(350, easing = FastOutSlowInEasing)
-        ) + fadeIn(tween(300, easing = FastOutSlowInEasing)) + scaleIn(
-            initialScale = 0.95f,
-            animationSpec = tween(350, easing = FastOutSlowInEasing)
+            initialOffsetX = { fullWidth -> -fullWidth },
+            animationSpec = tween(250, easing = FastOutSlowInEasing)
         )
     }
 
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.materialSlidePopExit(): ExitTransition {
         return slideOutHorizontally(
-            targetOffsetX = { fullWidth -> (fullWidth * 0.3f).toInt() },
-            animationSpec = tween(300, easing = FastOutSlowInEasing)
-        ) + fadeOut(tween(250, easing = FastOutSlowInEasing)) + scaleOut(
-            targetScale = 0.95f,
-            animationSpec = tween(300, easing = FastOutSlowInEasing)
+            targetOffsetX = { fullWidth -> fullWidth },
+            animationSpec = tween(250, easing = FastOutSlowInEasing)
         )
     }
 }
