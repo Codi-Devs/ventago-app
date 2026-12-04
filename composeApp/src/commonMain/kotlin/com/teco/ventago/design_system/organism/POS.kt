@@ -132,6 +132,7 @@ import com.teco.ventago.design_system.theme.titleLarge
 import com.teco.ventago.design_system.theme.titleMedium
 import com.teco.ventago.design_system.theme.vanishedBackgroundColor
 import com.teco.ventago.features.invoicing.domain.models.InvoiceStatus
+import com.teco.ventago.features.invoicing.domain.presentInvoiceWarning
 import com.teco.ventago.features.pos.domain.models.CartLine
 import com.teco.ventago.features.pos.domain.models.Tax
 import com.teco.ventago.features.pos.ui.viewmodel.ProductViewMode
@@ -1199,7 +1200,12 @@ fun PosSuccessScreen(
     val invoiceWarning = !orderFailed &&
         uiState.orderNumber.isNotEmpty() &&
         uiState.postCreateInvoiceWarning.isWarning
-    val invoiceWarningMessage = uiState.postCreateInvoiceWarning.warningMessage.orEmpty()
+    val invoiceWarningPresentation = presentInvoiceWarning(uiState.postCreateInvoiceWarning)
+    val invoiceWarningMessage = if (invoiceWarning) {
+        invoiceWarningPresentation.subtitle
+    } else {
+        uiState.postCreateInvoiceWarning.warningMessage.orEmpty()
+    }
 
     // State to control invoice failure alert dialog
     // Track which order number we've already shown the alert for to avoid showing it multiple times
@@ -1355,7 +1361,7 @@ fun PosSuccessScreen(
             Spacer(modifier = Modifier.weight(1f, fill = true))
 
             Text(
-                if (invoiceWarning) "Orden creada con advertencia" else stringResource(Res.string.ready),
+                if (invoiceWarning) invoiceWarningPresentation.title else stringResource(Res.string.ready),
                 style = titleLarge(),
                 color = if (invoiceWarning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
             )
