@@ -1,8 +1,11 @@
 package com.teco.ventago.features.orders
 
+import com.teco.ventago.features.invoicing.domain.INACTIVE_FOLIO_PLAN_TITLE
 import com.teco.ventago.features.invoicing.domain.MANUAL_INVOICE_FALLBACK_MESSAGE
+import com.teco.ventago.features.invoicing.domain.NO_ACTIVE_FOLIO_PLAN_MESSAGE
 import com.teco.ventago.features.invoicing.domain.PENDING_VERIFICATION_FALLBACK_MESSAGE
 import com.teco.ventago.features.invoicing.domain.PostCreateInvoiceConfirmationMode
+import com.teco.ventago.features.invoicing.domain.presentInvoiceWarning
 import com.teco.ventago.features.invoicing.domain.resolvePostCreateInvoiceWarning
 import com.teco.ventago.features.invoicing.domain.models.InvoiceStatus
 import kotlin.test.Test
@@ -65,6 +68,22 @@ class InvoicePostCreateWarningPolicyTest {
         assertTrue(result.isWarning)
         assertEquals(MANUAL_INVOICE_FALLBACK_MESSAGE, result.warningMessage)
         assertFalse(result.invoiceActionsEnabled)
+    }
+
+    @Test
+    fun inactiveFolioPlanReplacesGenericWarningCopy() {
+        val result = resolvePostCreateInvoiceWarning(
+            invoiceStatus = InvoiceStatus.FAILED.id,
+            invoiceWarningCode = "no_active_subscription",
+            invoiceWarningMessage = "No se pudo crear la factura porque el negocio no tiene una suscripción activa.",
+            isImmediateInvoiceCreate = true
+        )
+        val presentation = presentInvoiceWarning(result)
+
+        assertTrue(result.isWarning)
+        assertEquals(NO_ACTIVE_FOLIO_PLAN_MESSAGE, result.warningMessage)
+        assertEquals(INACTIVE_FOLIO_PLAN_TITLE, presentation.title)
+        assertEquals(NO_ACTIVE_FOLIO_PLAN_MESSAGE, presentation.subtitle)
     }
 
     @Test

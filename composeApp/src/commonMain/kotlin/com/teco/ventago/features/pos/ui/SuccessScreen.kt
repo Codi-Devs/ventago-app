@@ -102,6 +102,7 @@ import com.teco.ventago.design_system.theme.vanishedBackgroundColor
 import com.teco.ventago.core.SnackbarService
 import com.teco.ventago.features.business.domain.model.Business
 import com.teco.ventago.features.invoicing.domain.models.InvoiceStatus
+import com.teco.ventago.features.invoicing.domain.presentInvoiceWarning
 import com.teco.ventago.features.orders.domain.models.Order
 import com.teco.ventago.features.pos.ui.viewmodel.PendingPaymentChangeExitAction
 import com.teco.ventago.features.pos.ui.viewmodel.PendingPaymentIntentMethod
@@ -298,6 +299,7 @@ private fun FriendlySuccessScreen(
         !paymentLinkInvoiceIssued &&
         !paymentLinkInvoiceFailed
     val invoiceWarningState = uiState.postCreateInvoiceWarning
+    val invoiceWarningPresentation = presentInvoiceWarning(invoiceWarningState)
     val showInvoiceWarning = !isPaymentLink && !isDraftOrder && !isNonFiscalOrder && invoiceWarningState.isWarning
     val canOpenInvoiceActions = !isPaymentLink &&
         !isDraftOrder &&
@@ -400,7 +402,7 @@ private fun FriendlySuccessScreen(
                     paymentLinkAwaitingInvoice -> "¡Pago recibido!"
                     paymentLinkInvoiceFailed -> "Factura requiere atención"
                     isPaymentLink -> "¡Link generado!"
-                    showInvoiceWarning -> "Orden creada con advertencia"
+                    showInvoiceWarning -> invoiceWarningPresentation.title
                     else -> completedDocumentTitle
                 },
                 subtitle = when {
@@ -412,7 +414,7 @@ private fun FriendlySuccessScreen(
                     paymentLinkInvoiceProcessing -> "Estamos generando la factura."
                     paymentLinkInvoiceFailed -> "El pago fue recibido, pero la factura requiere atención."
                     isPaymentLink -> "Tu orden fue procesada correctamente."
-                    showInvoiceWarning -> "La orden fue creada, pero la factura requiere atención."
+                    showInvoiceWarning -> invoiceWarningPresentation.subtitle
                     else -> "Tu orden fue procesada correctamente."
                 },
                 color = if (showInvoiceWarning || paymentLinkInvoiceFailed) warningColor else successGreen,
@@ -441,7 +443,7 @@ private fun FriendlySuccessScreen(
 
             if (showInvoiceWarning) {
                 InvoiceWarningCard(
-                    message = invoiceWarningState.warningMessage.orEmpty()
+                    message = invoiceWarningPresentation.subtitle
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }
