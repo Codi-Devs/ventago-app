@@ -581,13 +581,57 @@ internal object PosNoteValidators {
     }
 }
 
+internal const val FINAL_CONSUMER_FE_CUSTOMER_TYPE = "02"
+
+internal fun isPlaceholderConsumerTaxId(value: String?): Boolean {
+    val normalized = value?.trim().orEmpty()
+    return normalized.equals("0000", ignoreCase = true) || normalized.equals("CF", ignoreCase = true)
+}
+
+internal fun showsRegisteredFinalConsumer(feCustomerType: String?, ruc: String?): Boolean {
+    when (feCustomerType?.trim()) {
+        FINAL_CONSUMER_FE_CUSTOMER_TYPE -> return true
+        "01", "03", "04" -> return false
+    }
+    return isPlaceholderConsumerTaxId(ruc)
+}
+
+internal data class RegisteredCustomerIdentification(
+    val label: String?,
+    val value: String?,
+)
+
+internal fun registeredCustomerIdentification(
+    feCustomerType: String?,
+    ruc: String?,
+    cedulaCf: String?,
+): RegisteredCustomerIdentification {
+    if (showsRegisteredFinalConsumer(feCustomerType, ruc)) {
+        val cedula = cedulaCf?.trim()?.takeIf { it.isNotEmpty() }
+        return RegisteredCustomerIdentification(
+            label = cedula?.let { "Cédula" },
+            value = cedula,
+        )
+    }
+    val taxId = ruc?.trim()?.takeIf { it.isNotEmpty() }
+    return RegisteredCustomerIdentification(
+        label = taxId?.let { "Ruc" },
+        value = taxId,
+    )
+}
+
 fun PosState.cartCustomerDisplay(): PosCartCustomerDisplay? {
     customer?.let { savedCustomer ->
+        val identification = registeredCustomerIdentification(
+            feCustomerType = selectedCustomerFeCustomerType,
+            ruc = savedCustomer.ruc,
+            cedulaCf = savedCustomer.cedulaCf,
+        )
         return PosCartCustomerDisplay(
             name = savedCustomer.name,
             email = savedCustomer.email?.trim()?.takeIf { it.isNotEmpty() },
-            identificationLabel = savedCustomer.ruc?.trim()?.takeIf { it.isNotEmpty() }?.let { "Ruc" },
-            identificationValue = savedCustomer.ruc?.trim()?.takeIf { it.isNotEmpty() },
+            identificationLabel = identification.label,
+            identificationValue = identification.value,
             isRegisteredCustomer = true,
             invoiceCustomer = savedCustomer.invoiceCustomer,
         )
