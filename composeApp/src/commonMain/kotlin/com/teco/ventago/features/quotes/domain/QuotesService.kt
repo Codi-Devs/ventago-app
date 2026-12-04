@@ -202,7 +202,7 @@ class QuotesService(
     private companion object {
         const val CACHE_KEY_SETTINGS = "quote_settings_cache"
         const val QUOTES_LIST_CACHE_KEY = "quotes_list_pages"
-        const val QUOTES_LIST_CACHE_LIMIT = 4
+        const val QUOTES_LIST_CACHE_LIMIT = 20
     }
 }
 
