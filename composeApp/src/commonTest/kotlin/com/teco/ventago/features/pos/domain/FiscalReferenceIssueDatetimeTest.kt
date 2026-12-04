@@ -6,13 +6,15 @@ import kotlin.test.assertEquals
 class FiscalReferenceIssueDatetimeTest {
 
     @Test
-    fun keepsUtcMidnight() {
-        assertEquals("2026-11-30T00:00:00Z", fiscalReferenceIssueDatetime("2026-11-30T00:00:00Z"))
+    fun convertsUtcInstantToPanamaClock() {
+        assertEquals("2026-11-29T19:00:00Z", fiscalReferenceIssueDatetime("2026-11-30T00:00:00Z"))
+        assertEquals("2026-12-04T08:22:42Z", fiscalReferenceIssueDatetime("2026-12-04T13:22:42Z"))
+        assertEquals("2026-12-04T08:22:42Z", fiscalReferenceIssueDatetime("2026-12-04T13:22:42+00:00"))
     }
 
     @Test
-    fun dropsFractionalSeconds() {
-        assertEquals("2026-11-30T00:00:00Z", fiscalReferenceIssueDatetime("2026-11-30T00:00:00.000Z"))
+    fun dropsFractionalSecondsOnUtcInstant() {
+        assertEquals("2026-11-29T19:00:00Z", fiscalReferenceIssueDatetime("2026-11-30T00:00:00.000Z"))
     }
 
     @Test
