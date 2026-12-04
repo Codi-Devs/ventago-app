@@ -1,10 +1,13 @@
 package com.teco.ventago.features.orders
 
+import com.teco.ventago.features.invoicing.domain.GENERIC_INVOICE_WARNING_SUBTITLE
+import com.teco.ventago.features.invoicing.domain.GENERIC_INVOICE_WARNING_TITLE
 import com.teco.ventago.features.invoicing.domain.INACTIVE_FOLIO_PLAN_TITLE
 import com.teco.ventago.features.invoicing.domain.MANUAL_INVOICE_FALLBACK_MESSAGE
 import com.teco.ventago.features.invoicing.domain.NO_ACTIVE_FOLIO_PLAN_MESSAGE
 import com.teco.ventago.features.invoicing.domain.PENDING_VERIFICATION_FALLBACK_MESSAGE
 import com.teco.ventago.features.invoicing.domain.PostCreateInvoiceConfirmationMode
+import com.teco.ventago.features.invoicing.domain.PostCreateInvoiceWarningState
 import com.teco.ventago.features.invoicing.domain.presentInvoiceWarning
 import com.teco.ventago.features.invoicing.domain.resolvePostCreateInvoiceWarning
 import com.teco.ventago.features.invoicing.domain.models.InvoiceStatus
@@ -84,6 +87,50 @@ class InvoicePostCreateWarningPolicyTest {
         assertEquals(NO_ACTIVE_FOLIO_PLAN_MESSAGE, result.warningMessage)
         assertEquals(INACTIVE_FOLIO_PLAN_TITLE, presentation.title)
         assertEquals(NO_ACTIVE_FOLIO_PLAN_MESSAGE, presentation.subtitle)
+    }
+
+    @Test
+    fun noFolioQuotaUsesInactiveFolioPlanCopy() {
+        val result = resolvePostCreateInvoiceWarning(
+            invoiceStatus = InvoiceStatus.FAILED.id,
+            invoiceWarningCode = "no_folio_quota",
+            invoiceWarningMessage = "No se pudo crear la factura porque el negocio no tiene folios disponibles.",
+            isImmediateInvoiceCreate = true
+        )
+        val presentation = presentInvoiceWarning(result)
+
+        assertEquals(NO_ACTIVE_FOLIO_PLAN_MESSAGE, result.warningMessage)
+        assertEquals(INACTIVE_FOLIO_PLAN_TITLE, presentation.title)
+        assertEquals(NO_ACTIVE_FOLIO_PLAN_MESSAGE, presentation.subtitle)
+    }
+
+    @Test
+    fun otherWarningKeepsGenericTitleAndBackendMessage() {
+        val message = "No se pudo crear la factura porque el RUC es inválido."
+        val presentation = presentInvoiceWarning(
+            PostCreateInvoiceWarningState(
+                mode = PostCreateInvoiceConfirmationMode.WARNING,
+                warningCode = "buyer_ruc_invalid",
+                warningMessage = message,
+            )
+        )
+
+        assertEquals(GENERIC_INVOICE_WARNING_TITLE, presentation.title)
+        assertEquals(message, presentation.subtitle)
+    }
+
+    @Test
+    fun otherWarningWithoutMessageUsesGenericSubtitle() {
+        val presentation = presentInvoiceWarning(
+            PostCreateInvoiceWarningState(
+                mode = PostCreateInvoiceConfirmationMode.WARNING,
+                warningCode = "buyer_ruc_invalid",
+                warningMessage = "   ",
+            )
+        )
+
+        assertEquals(GENERIC_INVOICE_WARNING_TITLE, presentation.title)
+        assertEquals(GENERIC_INVOICE_WARNING_SUBTITLE, presentation.subtitle)
     }
 
     @Test
