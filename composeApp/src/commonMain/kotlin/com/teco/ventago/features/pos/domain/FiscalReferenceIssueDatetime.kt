@@ -1,37 +1,19 @@
 package com.teco.ventago.features.pos.domain
 
-import kotlin.time.Instant
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-
-private val panamaZone = TimeZone.of("America/Panama")
-private val utcInstant = Regex(
-    """^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|\+00:00)$""",
-    RegexOption.IGNORE_CASE
-)
-
 /**
  * FechaDFRef for credit notes (04) and debit notes (05).
- * A non-UTC offset is removed, not applied, so 20:00-05:00 stays 20:00Z.
- * A UTC instant is the stored emission instant and becomes Panama time.
- * A clock without a zone is already the civil clock.
+ * The clock is Panama local time and is not shifted. An offset, including Z,
+ * is removed and not applied: 2026-11-30T00:00:00 local stays
+ * 2026-11-30T00:00:00Z. The service replaces an owned CUFE with the stored clock
+ * before Digifact.
  */
 fun fiscalReferenceIssueDatetime(raw: String): String {
-    val value = raw.trim().replace(' ', 'T')
+    val value = raw.trim()
     if (value.isEmpty()) return value
-    if (utcInstant.matches(value)) {
-        val local = Instant.parse(value).toLocalDateTime(panamaZone)
-        fun pad(number: Int) = number.toString().padStart(2, '0')
-        return "${local.year.toString().padStart(4, '0')}-${pad(local.month.ordinal + 1)}-${pad(local.day)}T${pad(local.hour)}:${pad(local.minute)}:${pad(local.second)}Z"
-    }
-    val clock = value
-        .replace(Regex("""\.\d+"""), "")
-        .replace(Regex("""([zZ]|[+-]\d{2}:\d{2})$"""), "")
-    if (clock.length == 10 && clock[4] == '-' && clock[7] == '-') {
-        return "${clock}T00:00:00Z"
-    }
-    if (clock.length >= 19 && clock[4] == '-' && clock[7] == '-' && clock[10] == 'T') {
-        return clock.take(19) + "Z"
-    }
-    return raw.trim()
+    val normalized = value.replace(' ', 'T')
+    val dateOnly = Regex("""^(\d{4}-\d{2}-\d{2})$""").find(normalized)
+    if (dateOnly != null) return "${dateOnly.groupValues[1]}T00:00:00Z"
+    val clock = Regex("""^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})""").find(normalized)
+        ?: return raw.trim()
+    return "${clock.groupValues[1]}T${clock.groupValues[2]}Z"
 }
