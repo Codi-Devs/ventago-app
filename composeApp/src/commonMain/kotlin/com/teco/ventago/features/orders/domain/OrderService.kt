@@ -218,8 +218,9 @@ class OrderService(
     }
 
     private fun replaceOrders(items: List<Order>) {
+        val unique = items.associateBy { it.id }.values.sortedByDescending { it.id }
         orders.clear()
-        orders.addAll(items.sortedByDescending { it.id })
+        orders.addAll(unique)
         ordersFlow.value = orders.toList()
     }
 

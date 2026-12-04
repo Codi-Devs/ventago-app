@@ -8,11 +8,18 @@ import dev.gitlive.firebase.analytics.FirebaseAnalytics
 import dev.gitlive.firebase.analytics.FirebaseAnalyticsEvents
 import dev.gitlive.firebase.analytics.FirebaseAnalyticsParam
 import dev.gitlive.firebase.analytics.analytics
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class AnalyticsService {
     val analytics: FirebaseAnalytics by lazy {
         Firebase.analytics
     }
+
+    private val screenViewScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var lastScreenView: String? = null
 
     private val defaultParamsBundle: MutableMap<String, Any> = mutableMapOf(
         "country" to Locale.current.region,
@@ -592,9 +599,18 @@ class AnalyticsService {
     }
 
     fun logScreenView(screenName: String) {
-        val params = defaultParamsBundle.toMutableMap()
-        params[FirebaseAnalyticsParam.SCREEN_NAME] = screenName
-        params[FirebaseAnalyticsParam.SCREEN_CLASS] = "MainActivity"
-        analytics.logEvent(FirebaseAnalyticsEvents.SCREEN_VIEW, params)
+        if (screenName == lastScreenView) return
+        lastScreenView = screenName
+        val params = defaultParamsBundle.toMap() + mapOf(
+            FirebaseAnalyticsParam.SCREEN_NAME to screenName,
+            FirebaseAnalyticsParam.SCREEN_CLASS to "MainActivity",
+        )
+        screenViewScope.launch {
+            try {
+                analytics.logEvent(FirebaseAnalyticsEvents.SCREEN_VIEW, params)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 }
