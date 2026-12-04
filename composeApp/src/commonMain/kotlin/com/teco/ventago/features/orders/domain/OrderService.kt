@@ -84,7 +84,7 @@ class OrderService(
     private companion object {
         const val INITIAL_PAGE = 1
         const val ORDERS_LIST_CACHE_KEY = "orders_list_pages"
-        const val ORDERS_LIST_CACHE_LIMIT = 4
+        const val ORDERS_LIST_CACHE_LIMIT = 20
         val ordersListJson = Json {
             ignoreUnknownKeys = true
             encodeDefaults = true

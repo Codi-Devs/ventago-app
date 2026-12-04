@@ -118,7 +118,7 @@ class CustomerService(
             )
         }
         state.value = mergedCustomers
-        saveCache(mergedCustomers, ignoreChange = true)
+        saveCache(mergedCustomers)
         return mergedCustomers
     }
 
@@ -301,7 +301,7 @@ class CustomerService(
             runCatching { repository.listCustomers(businessId, 0, 50, null, null, null).page }
                 .onSuccess { customers ->
                     state.value = customers
-                    saveCache(customers, ignoreChange = true)
+                    saveCache(customers)
                 }
                 .onFailure {
                     loggerService.sendLog(
@@ -339,12 +339,9 @@ class CustomerService(
         runCatching { cache.getCache<Paged<CustomerListItem>>(CacheUtils.CUSTOMERS) }.getOrNull()
             ?: empty()
 
-    private fun saveCache(value: Paged<CustomerListItem>, ignoreChange: Boolean = false) {
+    private fun saveCache(value: Paged<CustomerListItem>) {
         appScope.launch(Dispatchers.Default) {
             runCatching { cache.saveCache(CacheUtils.CUSTOMERS, value) }
-            if (!ignoreChange) {
-                changesManager.customersChanged()
-            }
         }
     }
 

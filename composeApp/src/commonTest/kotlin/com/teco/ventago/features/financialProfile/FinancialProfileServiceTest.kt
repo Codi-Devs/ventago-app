@@ -218,7 +218,6 @@ class FinancialProfileServiceTest {
         override suspend fun financialChanged() {
             financialChangedCalls += 1
         }
-        override suspend fun customersChanged() = Unit
         override suspend fun userChanged() = Unit
         override fun removeListeners() = Unit
         override fun initialize(businessId: Int, menuId: Int, userId: Int) = Unit

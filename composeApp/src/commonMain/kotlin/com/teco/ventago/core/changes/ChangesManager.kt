@@ -334,14 +334,6 @@ class ChangesManager(private val storage: LocalStorage): IChangesManager {
         changesRef.child("changed_financial").setValue(uniqueId)
     }
 
-    override suspend fun customersChanged() {
-        if (!initialized) return
-        val changesRef = db.reference("changes/$businessId")
-        val uniqueId = randomUUID()
-        storage.set("customer_cache", uniqueId)
-        changesRef.child("customer_cache").setValue(uniqueId)
-    }
-
     override suspend fun branchesChanged() {
         if (!initialized) return
         val changesRef = db.reference("changes/$businessId")
