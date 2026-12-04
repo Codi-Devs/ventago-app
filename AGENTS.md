@@ -47,7 +47,7 @@ Reference: `features/auth/ui/BusinessChoiceCard.kt`.
 
 Orders define the visual and interaction baseline for transactional lists such as quotes and expenses.
 
-- Render every row with `TransactionListCard`: 16 dp horizontal margin, 16 dp corner radius, 2 dp elevation, 44 dp semantic-icon tile, primary identifier/content on the left, amount and compact status on the right.
+- Render every row with `TransactionListCard`: 16 dp horizontal margin, 16 dp corner radius, 0 dp elevation, 44 dp semantic-icon tile, primary identifier/content on the left, amount and compact status on the right. The row has no shadow: on iOS, Skia recomputes a 2 dp blur on every scroll frame. Quotes and expenses share this card. Detail cards stay at 2 dp.
 - Use `ListAutocompleteSearchField` for the main entity search (customer, issuer, etc.). The user selects an autocomplete result before the list is filtered.
 - Put the filter action in the top app bar and show the active-filter count. Secondary identifiers such as invoice or document numbers belong in the filter/search sheet, not in the primary entity search.
 - Render the record date inside the card with `formatTransactionListDate`, whose display contract is `d MMM yyyy` in lowercase Spanish (for example, `7 sep 2026`). Do not group transactional lists by date unless the product requirement explicitly calls for grouping.
