@@ -1,20 +1,19 @@
 package com.teco.ventago.features.pos.domain
 
 /**
- * FechaDFRef copies the emission clock. An offset is removed, not applied,
- * so 2026-11-30T20:00:00-05:00 stays 2026-11-30T20:00:00Z.
+ * FechaDFRef for credit notes (04) and debit notes (05).
+ * The clock is Panama local time and is not shifted. An offset, including Z,
+ * is removed and not applied: 2026-11-30T00:00:00 local stays
+ * 2026-11-30T00:00:00Z. The service replaces an owned CUFE with the stored clock
+ * before Digifact.
  */
 fun fiscalReferenceIssueDatetime(raw: String): String {
-    val value = raw.trim().replace(' ', 'T')
+    val value = raw.trim()
     if (value.isEmpty()) return value
-    val clock = value
-        .replace(Regex("\\.\\d+"), "")
-        .replace(Regex("([zZ]|[+-]\\d{2}:\\d{2})$"), "")
-    if (clock.length == 10 && clock[4] == '-' && clock[7] == '-') {
-        return "${clock}T00:00:00Z"
-    }
-    if (clock.length >= 19 && clock[4] == '-' && clock[7] == '-' && clock[10] == 'T') {
-        return clock.take(19) + "Z"
-    }
-    return raw.trim()
+    val normalized = value.replace(' ', 'T')
+    val dateOnly = Regex("""^(\d{4}-\d{2}-\d{2})$""").find(normalized)
+    if (dateOnly != null) return "${dateOnly.groupValues[1]}T00:00:00Z"
+    val clock = Regex("""^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})""").find(normalized)
+        ?: return raw.trim()
+    return "${clock.groupValues[1]}T${clock.groupValues[2]}Z"
 }
