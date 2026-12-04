@@ -7,6 +7,7 @@ import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
+import java.io.File
 import java.net.URI
 import com.android.build.api.instrumentation.FramesComputationMode
 import com.android.build.api.instrumentation.InstrumentationScope
@@ -103,6 +104,41 @@ val validateReleaseOrdersBasePath by tasks.registering(ValidateReleaseOrdersBase
     expectedOrdersBasePath.set(productionOrdersBasePath)
 }
 
+abstract class ValidateReleaseSigningTask : DefaultTask() {
+    init {
+        group = "verification"
+        description = "Fails release builds when the Play upload key is not configured."
+    }
+
+    @TaskAction
+    fun validate() {
+        val required = listOf(
+            "VENTAGO_ANDROID_KEYSTORE",
+            "VENTAGO_ANDROID_KEYSTORE_PASSWORD",
+            "VENTAGO_ANDROID_KEY_ALIAS",
+            "VENTAGO_ANDROID_KEY_PASSWORD",
+            "VENTAGO_ANDROID_POS_KEYSTORE",
+            "VENTAGO_ANDROID_POS_KEYSTORE_PASSWORD",
+            "VENTAGO_ANDROID_POS_KEY_ALIAS",
+            "VENTAGO_ANDROID_POS_KEY_PASSWORD",
+        )
+        val missing = required.filter { System.getenv(it).isNullOrBlank() }
+        if (missing.isNotEmpty()) {
+            throw GradleException(
+                "Release build blocked: missing ${missing.joinToString(", ")}. " +
+                    "Store builds are not signed with the debug keystore."
+            )
+        }
+        listOf("VENTAGO_ANDROID_KEYSTORE", "VENTAGO_ANDROID_POS_KEYSTORE").forEach { name ->
+            if (!File(System.getenv(name)).isFile) {
+                throw GradleException("Release build blocked: $name is not a file.")
+            }
+        }
+    }
+}
+
+val validateReleaseSigning by tasks.registering(ValidateReleaseSigningTask::class)
+
 android {
     namespace = "com.teco.ventago"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -116,6 +152,27 @@ android {
         buildConfigField("boolean", "IS_POS_BUILD", "false")
     }
 
+    signingConfigs {
+        create("release") {
+            val keystorePath = providers.environmentVariable("VENTAGO_ANDROID_KEYSTORE").orNull
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = providers.environmentVariable("VENTAGO_ANDROID_KEYSTORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("VENTAGO_ANDROID_KEY_ALIAS").orNull
+                keyPassword = providers.environmentVariable("VENTAGO_ANDROID_KEY_PASSWORD").orNull
+            }
+        }
+        create("pos") {
+            val keystorePath = providers.environmentVariable("VENTAGO_ANDROID_POS_KEYSTORE").orNull
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = providers.environmentVariable("VENTAGO_ANDROID_POS_KEYSTORE_PASSWORD").orNull
+                keyAlias = providers.environmentVariable("VENTAGO_ANDROID_POS_KEY_ALIAS").orNull
+                keyPassword = providers.environmentVariable("VENTAGO_ANDROID_POS_KEY_PASSWORD").orNull
+            }
+        }
+    }
+
     flavorDimensions += "distribution"
     productFlavors {
         create("public") {
@@ -123,12 +180,18 @@ android {
             applicationId = "com.teco.ventago"
             versionNameSuffix = ""
             buildConfigField("boolean", "IS_POS_BUILD", "false")
+            if (!providers.environmentVariable("VENTAGO_ANDROID_KEYSTORE").orNull.isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         create("pos") {
             dimension = "distribution"
             applicationId = "com.teco.ventago.pos"
             versionNameSuffix = "-pos"
             buildConfigField("boolean", "IS_POS_BUILD", "true")
+            if (!providers.environmentVariable("VENTAGO_ANDROID_POS_KEYSTORE").orNull.isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("pos")
+            }
         }
     }
 
@@ -150,7 +213,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -182,6 +244,10 @@ dependencies {
 }
 
 tasks.configureEach {
+    if (name.matches(Regex("pre\\w*ReleaseBuild"))) {
+        dependsOn(validateReleaseSigning)
+    }
+
     if (name == "preReleaseBuild" || name == "bundleRelease" || (name.startsWith("bundle") && name.endsWith("Release"))) {
         dependsOn(validateReleaseOrdersBasePath)
     }

@@ -17,3 +17,16 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+
+# Store release output and local secrets. fastlane/.env.example is the template.
+fastlane/.env
+fastlane/play-service-account.json
+fastlane/*.p8
+fastlane/metadata/
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/test_output/
+fastlane/README.md
+vendor/bundle/
+*.ipa
+*.dSYM.zip

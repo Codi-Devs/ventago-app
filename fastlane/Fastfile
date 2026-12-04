@@ -1,0 +1,326 @@
+# Release local de VentaGo2 App.
+#
+#   fastlane/release.sh patch
+#   fastlane/release.sh minor
+#   fastlane/release.sh 2.0.0
+#   fastlane/release.sh verify
+#   bundle exec fastlane release bump:patch
+#   bundle exec fastlane release skip_bump:true
+#   bundle exec fastlane promote confirm:true
+#
+# bump:patch  1.7.3 -> 1.7.4
+# bump:minor  1.7.3 -> 1.8.0
+# Las notas salen de fastlane/changelog.txt.
+# release sube a Play internal y a TestFlight.
+# promote exige confirm:true. Play queda en borrador y Apple entra a revisión
+# sin publicarse sola. Remote Config no se modifica.
+
+opt_out_usage
+
+def repo_root
+  File.expand_path("..", __dir__)
+end
+
+def require_env!(names)
+  missing = names.select { |name| ENV[name].to_s.strip.empty? }
+  return if missing.empty?
+
+  UI.user_error!("Missing #{missing.join(', ')}. Copy fastlane/.env.example to fastlane/.env.")
+end
+
+def absolutize_env_file!(name)
+  path = ENV[name].to_s.strip
+  UI.user_error!("Missing #{name}. Copy fastlane/.env.example to fastlane/.env.") if path.empty?
+  absolute = File.expand_path(path, repo_root)
+  UI.user_error!("#{name} is not a file.") unless File.file?(absolute)
+  ENV[name] = absolute
+end
+
+def android_env!
+  require_env!(%w[
+    VENTAGO_ANDROID_KEYSTORE
+    VENTAGO_ANDROID_KEYSTORE_PASSWORD
+    VENTAGO_ANDROID_KEY_ALIAS
+    VENTAGO_ANDROID_KEY_PASSWORD
+    VENTAGO_ANDROID_POS_KEYSTORE
+    VENTAGO_ANDROID_POS_KEYSTORE_PASSWORD
+    VENTAGO_ANDROID_POS_KEY_ALIAS
+    VENTAGO_ANDROID_POS_KEY_PASSWORD
+    VENTAGO_PLAY_JSON_KEY
+  ])
+  absolutize_env_file!("VENTAGO_ANDROID_KEYSTORE")
+  absolutize_env_file!("VENTAGO_ANDROID_POS_KEYSTORE")
+  absolutize_env_file!("VENTAGO_PLAY_JSON_KEY")
+end
+
+def play_account!
+  require_env!(%w[VENTAGO_PLAY_JSON_KEY])
+  absolutize_env_file!("VENTAGO_PLAY_JSON_KEY")
+end
+
+def ios_env!
+  require_env!(%w[VENTAGO_ASC_KEY_ID VENTAGO_ASC_ISSUER_ID VENTAGO_ASC_KEY_PATH])
+  absolutize_env_file!("VENTAGO_ASC_KEY_PATH")
+end
+
+def confirmed?(options)
+  options[:confirm] == true || options[:confirm].to_s == "true"
+end
+
+def play_track
+  ENV.fetch("VENTAGO_PLAY_TRACK", "internal")
+end
+
+def promote_track
+  ENV.fetch("VENTAGO_PLAY_PROMOTE_TRACK", "production")
+end
+
+def read_version_code
+  text = File.read(File.join(repo_root, "androidApp/build.gradle.kts"))
+  value = text[/versionCode = (\d+)/, 1]
+  UI.user_error!("versionCode was not found.") if value.nil?
+
+  value.to_i
+end
+
+def read_marketing_version
+  text = File.read(File.join(repo_root, "iosApp/Configuration/Config.xcconfig"))
+  value = text[/MARKETING_VERSION=(\S+)/, 1]
+  UI.user_error!("MARKETING_VERSION was not found.") if value.nil?
+
+  value
+end
+
+def read_ios_build
+  text = File.read(File.join(repo_root, "iosApp/Configuration/Config.xcconfig"))
+  value = text[/CURRENT_PROJECT_VERSION=(\d+)/, 1]
+  UI.user_error!("CURRENT_PROJECT_VERSION was not found.") if value.nil?
+
+  value
+end
+
+def asc_api_key
+  app_store_connect_api_key(
+    key_id: ENV["VENTAGO_ASC_KEY_ID"],
+    issuer_id: ENV["VENTAGO_ASC_ISSUER_ID"],
+    key_filepath: ENV["VENTAGO_ASC_KEY_PATH"],
+    duration: 1200,
+    in_house: false
+  )
+end
+
+def ios_processing_state(marketing, build_number)
+  require "spaceship"
+  asc_api_key
+  app = Spaceship::ConnectAPI::App.find("com.tecodigi.ventago.app")
+  UI.user_error!("VERIFY result=failed. App Store Connect no devolvió com.tecodigi.ventago.app.") if app.nil?
+
+  build = Spaceship::ConnectAPI::Build.all(
+    app_id: app.id,
+    version: marketing,
+    build_number: build_number.to_s
+  ).first
+  build&.processing_state
+end
+
+def release_notes!
+  require File.join(repo_root, "fastlane/release_notes.rb")
+  ReleaseNotes.read(File.join(repo_root, "fastlane/changelog.txt"))
+end
+
+def prepare_play_changelog(text)
+  require File.join(repo_root, "fastlane/release_notes.rb")
+  ReleaseNotes.write_play(
+    repo_root,
+    read_version_code,
+    text,
+    ENV.fetch("VENTAGO_PLAY_LOCALE", "es-419")
+  )
+end
+
+def upload_play(package_name, aab)
+  upload_to_play_store(
+    package_name: package_name,
+    track: play_track,
+    aab: aab,
+    json_key: ENV["VENTAGO_PLAY_JSON_KEY"],
+    metadata_path: File.join(repo_root, "fastlane/metadata/android"),
+    skip_upload_metadata: true,
+    skip_upload_images: true,
+    skip_upload_screenshots: true,
+    skip_upload_changelogs: false
+  )
+end
+
+def bump_args(options)
+  kind = options[:bump].to_s
+  version = options[:version].to_s
+  if !kind.empty? && !version.empty?
+    UI.user_error!("Usa bump:patch, bump:minor o version:X.Y.Z, no los dos.")
+  end
+  if kind.empty? && version.empty?
+    UI.user_error!("Indica bump:patch (1.7.3 → 1.7.4) o bump:minor (1.7.3 → 1.8.0).")
+  end
+  unless kind.empty? || %w[patch minor].include?(kind)
+    UI.user_error!("bump debe ser patch o minor.")
+  end
+
+  args = ["ruby", File.join(repo_root, "fastlane/bump_version.rb")]
+  args += ["--bump", kind] unless kind.empty?
+  args += ["--version", version] unless version.empty?
+  args
+end
+
+desc "Sube la versión visible. bump:patch, bump:minor o version:X.Y.Z. Siempre suma 1 a los build numbers"
+lane :bump do |options|
+  Dir.chdir(repo_root) { sh(*bump_args(options)) }
+end
+
+desc "Compila los dos AAB y los sube a la pista de prueba de Play"
+lane :android_internal do
+  android_env!
+  prepare_play_changelog(release_notes!)
+  Dir.chdir(repo_root) do
+    sh("./gradlew", ":androidApp:bundlePublicRelease", ":androidApp:bundlePosRelease")
+  end
+  upload_play(
+    "com.teco.ventago",
+    File.join(repo_root, "androidApp/build/outputs/bundle/publicRelease/androidApp-public-release.aab")
+  )
+  upload_play(
+    "com.teco.ventago.pos",
+    File.join(repo_root, "androidApp/build/outputs/bundle/posRelease/androidApp-pos-release.aab")
+  )
+end
+
+desc "Archiva iOS y lo sube a TestFlight"
+lane :ios_testflight do
+  ios_env!
+  notes = release_notes!
+  build_app(
+    project: File.join(repo_root, "iosApp/iosApp.xcodeproj"),
+    scheme: "iosApp",
+    configuration: "Release",
+    export_method: "app-store",
+    export_team_id: "2Q56QR79M2",
+    destination: "generic/platform=iOS",
+    xcargs: "DEVELOPMENT_TEAM=2Q56QR79M2",
+    include_bitcode: false,
+    include_symbols: true
+  )
+  upload_to_testflight(
+    api_key: asc_api_key,
+    changelog: notes,
+    skip_waiting_for_build_processing: true,
+    distribute_external: false
+  )
+end
+
+desc "Comprueba en Play y TestFlight la versión que está en el repo. No sube nada"
+lane :verify do
+  play_account!
+  ios_env!
+  code = read_version_code
+  marketing = read_marketing_version
+  ios_build = read_ios_build
+  track = play_track
+  missing = []
+
+  ["com.teco.ventago", "com.teco.ventago.pos"].each do |package_name|
+    codes = google_play_track_version_codes(
+      package_name: package_name,
+      track: track,
+      json_key: ENV["VENTAGO_PLAY_JSON_KEY"]
+    )
+    present = codes.include?(code)
+    latest = codes.max
+    UI.message("VERIFY play package=#{package_name} present=#{present} versionCode=#{code} track=#{track} latest=#{latest || 'none'}")
+    missing << package_name unless present
+  end
+
+  state = nil
+  3.times do |attempt|
+    state = ios_processing_state(marketing, ios_build)
+    break unless state.nil?
+
+    UI.important("VERIFY ios state=absent marketing=#{marketing} build=#{ios_build} attempt=#{attempt + 1}")
+    sleep(20) if attempt < 2
+  end
+  UI.message("VERIFY ios state=#{state || 'absent'} marketing=#{marketing} build=#{ios_build}")
+
+  if !missing.empty?
+    UI.user_error!("VERIFY result=failed missing=#{missing.join(',')}")
+  elsif state.nil?
+    UI.user_error!("VERIFY result=pending. La build de iOS todavía no aparece. Corre solo fastlane/release.sh verify. No repitas release.")
+  elsif %w[FAILED INVALID].include?(state)
+    UI.user_error!("VERIFY result=failed ios_state=#{state}")
+  else
+    UI.success("VERIFY result=ok")
+  end
+end
+
+desc "Bump, Play internal y TestFlight. No publica y no toca Remote Config"
+lane :release do |options|
+  bump(bump: options[:bump], version: options[:version]) unless options[:skip_bump].to_s == "true"
+  android_internal
+  ios_testflight
+end
+
+desc "Pasa el versionCode de la pista de prueba a producción en borrador"
+lane :android_promote do |options|
+  UI.user_error!("android_promote publica. Vuelve a correrlo con confirm:true.") unless confirmed?(options)
+  android_env!
+  prepare_play_changelog(release_notes!)
+  code = read_version_code
+  ["com.teco.ventago", "com.teco.ventago.pos"].each do |package_name|
+    upload_to_play_store(
+      package_name: package_name,
+      track: play_track,
+      track_promote_to: promote_track,
+      version_code: code,
+      json_key: ENV["VENTAGO_PLAY_JSON_KEY"],
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      metadata_path: File.join(repo_root, "fastlane/metadata/android"),
+      skip_upload_changelogs: false,
+      release_status: "draft"
+    )
+  end
+end
+
+desc "Manda a revisión de Apple la versión ya subida a TestFlight, sin publicarla sola"
+lane :ios_submit do |options|
+  UI.user_error!("ios_submit manda la build a revisión. Vuelve a correrlo con confirm:true.") unless confirmed?(options)
+  ios_env!
+  notes = release_notes!
+  upload_to_app_store(
+    api_key: asc_api_key,
+    app_version: read_marketing_version,
+    team_id: "2Q56QR79M2",
+    skip_binary_upload: true,
+    skip_screenshots: true,
+    skip_metadata: false,
+    release_notes: {
+      ENV.fetch("VENTAGO_IOS_LOCALE", "es-MX") => notes
+    },
+    submit_for_review: true,
+    automatic_release: false,
+    force: true,
+    precheck_include_in_app_purchases: false,
+    run_precheck_before_submit: false,
+    submission_information: {
+      add_id_info_uses_idfa: false,
+      export_compliance_uses_encryption: false
+    }
+  )
+end
+
+desc "Promueve Android y manda iOS a revisión. Exige confirm:true"
+lane :promote do |options|
+  UI.user_error!("promote publica. Vuelve a correrlo con confirm:true.") unless confirmed?(options)
+  android_promote(confirm: true)
+  ios_submit(confirm: true)
+end
