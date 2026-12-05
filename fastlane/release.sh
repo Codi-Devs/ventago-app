@@ -11,6 +11,8 @@ set -eu
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 export PATH="/opt/homebrew/opt/ruby/bin:${PATH}"
+export LANG=en_US.UTF-8
+export LC_ALL=en_US.UTF-8
 
 if [ "$#" -ne 1 ]; then
   echo "uso: fastlane/release.sh patch|minor|X.Y.Z|verify" >&2

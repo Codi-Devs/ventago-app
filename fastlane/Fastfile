@@ -17,8 +17,13 @@
 
 opt_out_usage
 
+# Fastlane evalúa este archivo dentro de fastlane/ y luego __dir__ queda en ".".
+# Si se recalcula después de un chdir, el padre pasa a ser VENTAGO y el bump
+# busca fastlane/bump_version.rb en el lugar equivocado.
+APP_ROOT = File.expand_path("..", Dir.pwd)
+
 def repo_root
-  File.expand_path("..", __dir__)
+  APP_ROOT
 end
 
 def require_env!(names)
@@ -165,7 +170,7 @@ def bump_args(options)
     UI.user_error!("bump debe ser patch o minor.")
   end
 
-  args = ["ruby", File.join(repo_root, "fastlane/bump_version.rb")]
+  args = ["ruby", File.join(repo_root, "fastlane/bump_version.rb"), "--root", repo_root]
   args += ["--bump", kind] unless kind.empty?
   args += ["--version", version] unless version.empty?
   args
@@ -173,16 +178,14 @@ end
 
 desc "Sube la versión visible. bump:patch, bump:minor o version:X.Y.Z. Siempre suma 1 a los build numbers"
 lane :bump do |options|
-  Dir.chdir(repo_root) { sh(*bump_args(options)) }
+  sh(*bump_args(options))
 end
 
 desc "Compila los dos AAB y los sube a la pista de prueba de Play"
 lane :android_internal do
   android_env!
   prepare_play_changelog(release_notes!)
-  Dir.chdir(repo_root) do
-    sh("./gradlew", ":androidApp:bundlePublicRelease", ":androidApp:bundlePosRelease")
-  end
+  sh("./gradlew", ":androidApp:bundlePublicRelease", ":androidApp:bundlePosRelease")
   upload_play(
     "com.teco.ventago",
     File.join(repo_root, "androidApp/build/outputs/bundle/publicRelease/androidApp-public-release.aab")
