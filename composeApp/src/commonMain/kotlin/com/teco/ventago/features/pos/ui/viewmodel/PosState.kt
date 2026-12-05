@@ -10,6 +10,7 @@ import com.teco.ventago.features.customers.ui.form.viewmodel.CustomerCountryOpti
 import com.teco.ventago.features.customers.domain.models.CustomerAddress
 import com.teco.ventago.features.customers.domain.models.Customer
 import com.teco.ventago.features.customers.domain.models.CustomerListItem
+import com.teco.ventago.features.customers.domain.models.displayCustomerEmail
 import com.teco.ventago.features.invoicing.domain.PostCreateInvoiceWarningState
 import com.teco.ventago.features.invoicing.domain.models.BottomNoteSettings
 import com.teco.ventago.features.invoicing.domain.models.InvoiceStatus
@@ -581,13 +582,61 @@ internal object PosNoteValidators {
     }
 }
 
+internal const val FINAL_CONSUMER_FE_CUSTOMER_TYPE = "02"
+
+internal fun isPlaceholderConsumerTaxId(value: String?): Boolean {
+    val normalized = value?.trim().orEmpty()
+    return normalized.equals("0000", ignoreCase = true) || normalized.equals("CF", ignoreCase = true)
+}
+
+internal fun showsRegisteredFinalConsumer(feCustomerType: String?, ruc: String?): Boolean {
+    when (feCustomerType?.trim()) {
+        FINAL_CONSUMER_FE_CUSTOMER_TYPE -> return true
+        "01", "03", "04" -> return false
+    }
+    return isPlaceholderConsumerTaxId(ruc)
+}
+
+internal data class RegisteredCustomerIdentification(
+    val label: String?,
+    val value: String?,
+)
+
+internal fun registeredCustomerIdentification(
+    feCustomerType: String?,
+    ruc: String?,
+    cedulaCf: String?,
+): RegisteredCustomerIdentification {
+    if (showsRegisteredFinalConsumer(feCustomerType, ruc)) {
+        val cedula = cedulaCf?.trim()?.takeIf { it.isNotEmpty() }
+        if (cedula != null) {
+            return RegisteredCustomerIdentification(label = "Cédula", value = cedula)
+        }
+        val storedTaxId = ruc?.trim()?.takeIf { it.isNotEmpty() && !isPlaceholderConsumerTaxId(it) }
+        return RegisteredCustomerIdentification(
+            label = storedTaxId?.let { "Ruc" },
+            value = storedTaxId,
+        )
+    }
+    val taxId = ruc?.trim()?.takeIf { it.isNotEmpty() }
+    return RegisteredCustomerIdentification(
+        label = taxId?.let { "Ruc" },
+        value = taxId,
+    )
+}
+
 fun PosState.cartCustomerDisplay(): PosCartCustomerDisplay? {
     customer?.let { savedCustomer ->
+        val identification = registeredCustomerIdentification(
+            feCustomerType = selectedCustomerFeCustomerType,
+            ruc = savedCustomer.ruc,
+            cedulaCf = savedCustomer.cedulaCf,
+        )
         return PosCartCustomerDisplay(
             name = savedCustomer.name,
-            email = savedCustomer.email?.trim()?.takeIf { it.isNotEmpty() },
-            identificationLabel = savedCustomer.ruc?.trim()?.takeIf { it.isNotEmpty() }?.let { "Ruc" },
-            identificationValue = savedCustomer.ruc?.trim()?.takeIf { it.isNotEmpty() },
+            email = savedCustomer.email.displayCustomerEmail(),
+            identificationLabel = identification.label,
+            identificationValue = identification.value,
             isRegisteredCustomer = true,
             invoiceCustomer = savedCustomer.invoiceCustomer,
         )
@@ -596,7 +645,7 @@ fun PosState.cartCustomerDisplay(): PosCartCustomerDisplay? {
     if (finalCustomer != true) return null
 
     val normalizedName = finalName?.trim()?.takeIf { it.isNotEmpty() }
-    val normalizedEmail = finalEmail?.trim()?.takeIf { it.isNotEmpty() }
+    val normalizedEmail = finalEmail.displayCustomerEmail()
     val normalizedIdNumber = finalIdNumber?.trim()?.takeIf { it.isNotEmpty() }
     val hasTypedIdentity = normalizedName != null || normalizedEmail != null || normalizedIdNumber != null
     if (!hasTypedIdentity) return null

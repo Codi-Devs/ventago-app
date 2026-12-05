@@ -5184,6 +5184,7 @@ class PosViewModel(
             taxExempt = details.taxExempt,
             taxRetentionCode = details.taxRetentionCode,
             taxRetentionPercent = details.taxRetentionPercent,
+            cedulaCf = details.cedulaCf?.trim()?.takeIf { it.isNotEmpty() } ?: currentCustomer.cedulaCf,
         )
 
         val shouldApplyDefaults = !applyDefaultsOnlyWhenMissing || !hasConfiguredTaxSettings()

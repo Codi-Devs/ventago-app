@@ -27,4 +27,5 @@ data class CustomerListItem(
     @SerialName("tax_retention_percent")
     @Serializable(with = FlexibleNullableIntSerializer::class)
     val taxRetentionPercent: Int? = null,
+    @SerialName("cedula_cf") val cedulaCf: String? = null,
 )

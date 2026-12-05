@@ -20,3 +20,9 @@ object CustomerCreateValidation {
 }
 
 fun String?.nullIfBlank(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
+
+fun String?.displayCustomerEmail(): String? {
+    val value = this?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val domain = value.substringAfterLast('@', "").lowercase()
+    return value.takeUnless { domain == "pos.com" }
+}

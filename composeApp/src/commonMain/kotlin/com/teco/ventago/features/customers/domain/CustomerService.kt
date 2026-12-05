@@ -86,6 +86,7 @@ class CustomerService(
             taxExempt = customer.taxExempt,
             taxRetentionCode = customer.taxRetentionCode,
             taxRetentionPercent = customer.taxRetentionPercent,
+            cedulaCf = customer.cedulaCF,
         )) + customers.items
 
         val newPaged = Paged(

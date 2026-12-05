@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Description
+import com.teco.ventago.features.customers.domain.models.displayCustomerEmail
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
@@ -1383,7 +1384,7 @@ private fun customerDetails(uiState: PosState): List<SuccessDetail> {
         customer.ruc?.takeIf { it.isNotBlank() }?.let {
             details += SuccessDetail(Icons.Outlined.Description, "RUC", it)
         }
-        customer.email?.takeIf { it.isNotBlank() }?.let {
+        customer.email.displayCustomerEmail()?.let {
             details += SuccessDetail(Icons.Outlined.Email, "Correo", it)
         }
     } ?: run {
@@ -1393,7 +1394,7 @@ private fun customerDetails(uiState: PosState): List<SuccessDetail> {
         uiState.finalIdNumber?.takeIf { it.isNotBlank() }?.let {
             details += SuccessDetail(Icons.Outlined.Description, "RUC", it)
         }
-        uiState.finalEmail?.takeIf { it.isNotBlank() }?.let {
+        uiState.finalEmail.displayCustomerEmail()?.let {
             details += SuccessDetail(Icons.Outlined.Email, "Correo", it)
         }
     }

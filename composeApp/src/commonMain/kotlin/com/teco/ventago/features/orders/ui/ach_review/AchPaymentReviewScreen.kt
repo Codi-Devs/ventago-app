@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Download
+import com.teco.ventago.features.customers.domain.models.displayCustomerEmail
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.HelpOutline
@@ -536,7 +537,7 @@ private fun AchHeroChip(
 private fun AchCommercialSummaryCard(detail: AchPaymentDetail) {
     val summaryItems = listOf(
         AchSummaryItem("Cliente", detail.customerName.ifBlank { "No disponible" }, Icons.Rounded.Person),
-        AchSummaryItem("Correo", detail.customerEmail.ifBlank { "No disponible" }, Icons.Rounded.Email),
+        AchSummaryItem("Correo", detail.customerEmail.displayCustomerEmail() ?: "No disponible", Icons.Rounded.Email),
         AchSummaryItem("Pedido", detail.orderNumber.toOrderLabel(), Icons.Rounded.ReceiptLong),
         AchSummaryItem("Monto", formatAmount(detail.currencyCode, detail.amount.toString()), Icons.Rounded.Info),
         AchSummaryItem("Referencia", detail.reference.ifBlank { "No disponible" }, Icons.Rounded.ReceiptLong),

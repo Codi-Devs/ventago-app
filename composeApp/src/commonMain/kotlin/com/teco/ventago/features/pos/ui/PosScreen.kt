@@ -66,10 +66,11 @@ import com.teco.ventago.design_system.theme.bodyMedium
 import com.teco.ventago.design_system.theme.bodySmall
 import com.teco.ventago.design_system.theme.labelMedium
 import com.teco.ventago.design_system.theme.vanishedBackgroundColor
-import com.teco.ventago.features.customers.domain.models.CustomerListItem
+import com.teco.ventago.features.customers.domain.models.displayCustomerEmail
 import com.teco.ventago.features.customers.ui.form.viewmodel.CustomerCountryOption
 import com.teco.ventago.features.pos.ui.viewmodel.PosState
 import com.teco.ventago.features.pos.ui.viewmodel.PosViewModel
+import com.teco.ventago.features.pos.ui.viewmodel.registeredCustomerIdentification
 import com.teco.ventago.features.pos.ui.viewmodel.FlowMode
 import com.teco.ventago.features.pos.ui.viewmodel.OrderCreationStep
 import com.teco.ventago.features.quotes.domain.QuoteSelectionStore
@@ -569,7 +570,14 @@ private fun CustomerSelectorCard(
             null -> Unit
             false -> {
                 uiState.customer?.let { customer ->
-                    SelectedRegisteredCustomerSummary(customer = customer)
+                    SelectedRegisteredCustomerSummary(
+                        name = customer.name,
+                        identification = registeredCustomerIdentification(
+                            feCustomerType = uiState.selectedCustomerFeCustomerType,
+                            ruc = customer.ruc,
+                            cedulaCf = customer.cedulaCf,
+                        ).value,
+                    )
                 }
             }
             true -> {
@@ -579,9 +587,10 @@ private fun CustomerSelectorCard(
                             ?: stringResource(Res.string.pos_customer_type_final_title),
                         style = MaterialTheme.typography.bodyLarge
                     )
-                    if (!uiState.finalEmail.isNullOrBlank()) {
+                    val visibleFinalEmail = uiState.finalEmail.displayCustomerEmail()
+                    if (!visibleFinalEmail.isNullOrBlank()) {
                         Text(
-                            uiState.finalEmail!!,
+                            visibleFinalEmail,
                             style = bodyMedium(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -625,7 +634,10 @@ private fun CustomerSelectorCard(
 }
 
 @Composable
-private fun SelectedRegisteredCustomerSummary(customer: CustomerListItem) {
+private fun SelectedRegisteredCustomerSummary(
+    name: String,
+    identification: String?,
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -640,15 +652,15 @@ private fun SelectedRegisteredCustomerSummary(customer: CustomerListItem) {
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = customer.name,
+                text = name,
                 style = bodyMedium(color = MaterialTheme.colorScheme.onSecondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (!customer.ruc.isNullOrBlank()) {
+            if (!identification.isNullOrBlank()) {
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = customer.ruc!!,
+                    text = identification,
                     style = bodySmall(
                         color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.9f)
                     ),
@@ -823,7 +835,7 @@ private fun AdditionalInfoCollapsibleCard(
                     imeAction = ImeAction.Next
                 )
                 DMOutlinedTextField(
-                    text = finalEmail ?: "",
+                    text = finalEmail.displayCustomerEmail() ?: "",
                     label = "Email (opcional)",
                     modifier = Modifier.padding(vertical = 6.dp),
                     onChange = onFinalEmail,

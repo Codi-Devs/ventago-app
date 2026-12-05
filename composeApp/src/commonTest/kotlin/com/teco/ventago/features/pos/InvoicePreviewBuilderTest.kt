@@ -14,6 +14,7 @@ import com.teco.ventago.design_system.molecules.pos.GlobalDiscountMode
 import com.teco.ventago.features.pos.ui.invoice_preview.InvoicePreviewBuilder
 import com.teco.ventago.features.pos.ui.invoice_preview.resolveDocumentLogo
 import com.teco.ventago.features.pos.ui.viewmodel.InstallmentUI
+import com.teco.ventago.features.pos.ui.viewmodel.FINAL_CONSUMER_FE_CUSTOMER_TYPE
 import com.teco.ventago.features.pos.ui.viewmodel.PosState
 import com.teco.ventago.features.product.domain.model.Item
 import com.teco.ventago.features.product.domain.model.OTITax
@@ -65,6 +66,74 @@ class InvoicePreviewBuilderTest {
         assertEquals("Contribuyente", preview.receptor.type)
         assertEquals("Oscar Ernesto", preview.receptor.name)
         assertEquals("8-888-8456", preview.receptor.identification)
+    }
+
+    @Test
+    fun registeredFinalConsumerUsesCedulaInsteadOfPlaceholderRuc() {
+        val preview = InvoicePreviewBuilder.build(
+            state = baseState(
+                finalCustomer = false,
+                selectedCustomerFeCustomerType = FINAL_CONSUMER_FE_CUSTOMER_TYPE,
+                customer = CustomerListItem(
+                    id = 51,
+                    name = "Cliente final",
+                    ruc = "0000",
+                    status = 1,
+                    invoiceCustomer = 1,
+                    updatedAt = 0,
+                    cedulaCf = "8-123-456",
+                ),
+            ),
+            business = business(),
+        )
+
+        assertEquals("Consumidor Final", preview.receptor.type)
+        assertEquals("Cliente final", preview.receptor.name)
+        assertEquals("8-123-456", preview.receptor.identification)
+    }
+
+    @Test
+    fun registeredFinalConsumerWithoutCedulaDoesNotShowPlaceholderRuc() {
+        val preview = InvoicePreviewBuilder.build(
+            state = baseState(
+                finalCustomer = false,
+                selectedCustomerFeCustomerType = FINAL_CONSUMER_FE_CUSTOMER_TYPE,
+                customer = CustomerListItem(
+                    id = 52,
+                    name = "Sin cedula",
+                    ruc = "0000",
+                    status = 1,
+                    invoiceCustomer = 1,
+                    updatedAt = 0,
+                ),
+            ),
+            business = business(),
+        )
+
+        assertEquals("Consumidor Final", preview.receptor.type)
+        assertEquals("CF", preview.receptor.identification)
+    }
+
+    @Test
+    fun registeredFinalConsumerWithoutCedulaShowsStoredRucWhenItIsNotPlaceholder() {
+        val preview = InvoicePreviewBuilder.build(
+            state = baseState(
+                finalCustomer = false,
+                selectedCustomerFeCustomerType = FINAL_CONSUMER_FE_CUSTOMER_TYPE,
+                customer = CustomerListItem(
+                    id = 53,
+                    name = "Cliente viejo",
+                    ruc = "1-26-2178",
+                    status = 1,
+                    invoiceCustomer = 1,
+                    updatedAt = 0,
+                ),
+            ),
+            business = business(),
+        )
+
+        assertEquals("Consumidor Final", preview.receptor.type)
+        assertEquals("1-26-2178", preview.receptor.identification)
     }
 
     @Test
@@ -260,6 +329,7 @@ class InvoicePreviewBuilderTest {
         finalName: String? = null,
         finalIdNumber: String? = null,
         customer: CustomerListItem? = null,
+        selectedCustomerFeCustomerType: String? = null,
         items: List<Item> = listOf(item()),
         cart: List<CartLine> = listOf(
             CartLine(
@@ -291,6 +361,7 @@ class InvoicePreviewBuilderTest {
             finalName = finalName,
             finalIdNumber = finalIdNumber,
             customer = customer,
+            selectedCustomerFeCustomerType = selectedCustomerFeCustomerType,
             branches = branches,
             billingPoints = listOf(FiscalBillingPoint("001", "Principal", 1)),
             charged = charged,

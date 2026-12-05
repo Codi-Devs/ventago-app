@@ -7,6 +7,8 @@ import com.teco.ventago.features.pos.domain.models.CartLine
 import com.teco.ventago.features.pos.ui.viewmodel.CartCalc
 import com.teco.ventago.features.pos.ui.viewmodel.InstallmentUI
 import com.teco.ventago.features.pos.ui.viewmodel.PosState
+import com.teco.ventago.features.pos.ui.viewmodel.registeredCustomerIdentification
+import com.teco.ventago.features.pos.ui.viewmodel.showsRegisteredFinalConsumer
 import com.teco.ventago.features.product.domain.model.Item
 import kotlinx.datetime.Clock
 import kotlinx.datetime.LocalDateTime
@@ -192,20 +194,29 @@ object InvoicePreviewBuilder {
     }
 
     private fun buildReceptor(state: PosState): InvoicePreviewReceptor {
-        return if (state.finalCustomer == false) {
-            val customer = state.customer
-            InvoicePreviewReceptor(
-                type = "Contribuyente",
-                name = customer?.name ?: "",
-                identification = customer?.ruc?.takeIf { it.isNotBlank() } ?: "",
-            )
-        } else {
-            InvoicePreviewReceptor(
+        if (state.finalCustomer != false) {
+            return InvoicePreviewReceptor(
                 type = "Consumidor Final",
                 name = state.finalName?.takeIf { it.isNotBlank() } ?: "CONSUMIDOR FINAL",
                 identification = state.finalIdNumber?.takeIf { it.isNotBlank() } ?: "CF",
             )
         }
+        val customer = state.customer
+        val isFinalConsumer = showsRegisteredFinalConsumer(
+            state.selectedCustomerFeCustomerType,
+            customer?.ruc,
+        )
+        val identification = registeredCustomerIdentification(
+            feCustomerType = state.selectedCustomerFeCustomerType,
+            ruc = customer?.ruc,
+            cedulaCf = customer?.cedulaCf,
+        )
+        return InvoicePreviewReceptor(
+            type = if (isFinalConsumer) "Consumidor Final" else "Contribuyente",
+            name = customer?.name ?: "",
+            identification = identification.value?.takeIf { it.isNotBlank() }
+                ?: if (isFinalConsumer) "CF" else "",
+        )
     }
 
     private fun buildItems(state: PosState): List<InvoicePreviewItem> {
