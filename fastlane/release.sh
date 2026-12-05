@@ -10,9 +10,16 @@ set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-export PATH="/opt/homebrew/opt/ruby/bin:${PATH}"
+export PATH="/opt/homebrew/opt/ruby/bin:/usr/bin:/bin:${PATH}"
 export LANG=en_US.UTF-8
 export LC_ALL=en_US.UTF-8
+if [ -z "${JAVA_HOME:-}" ] && [ -x /usr/libexec/java_home ]; then
+  JAVA_HOME="$(/usr/libexec/java_home 2>/dev/null || true)"
+  export JAVA_HOME
+fi
+if [ -z "${ANDROID_HOME:-}" ] && [ -d "${HOME}/Library/Android/sdk" ]; then
+  export ANDROID_HOME="${HOME}/Library/Android/sdk"
+fi
 
 if [ "$#" -ne 1 ]; then
   echo "uso: fastlane/release.sh patch|minor|X.Y.Z|verify" >&2

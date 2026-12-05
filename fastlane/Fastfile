@@ -185,7 +185,7 @@ desc "Compila los dos AAB y los sube a la pista de prueba de Play"
 lane :android_internal do
   android_env!
   prepare_play_changelog(release_notes!)
-  sh("./gradlew", ":androidApp:bundlePublicRelease", ":androidApp:bundlePosRelease")
+  sh(File.join(repo_root, "gradlew"), ":androidApp:bundlePublicRelease", ":androidApp:bundlePosRelease", chdir: repo_root)
   upload_play(
     "com.teco.ventago",
     File.join(repo_root, "androidApp/build/outputs/bundle/publicRelease/androidApp-public-release.aab")
