@@ -21,7 +21,8 @@ object CustomerCreateValidation {
 
 fun String?.nullIfBlank(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
 
-const val PLACEHOLDER_CUSTOMER_EMAIL = "noemail@pos.com"
-
-fun String?.displayCustomerEmail(): String? =
-    this?.trim()?.takeIf { it.isNotEmpty() && !it.equals(PLACEHOLDER_CUSTOMER_EMAIL, ignoreCase = true) }
+fun String?.displayCustomerEmail(): String? {
+    val value = this?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val domain = value.substringAfterLast('@', "").lowercase()
+    return value.takeUnless { domain == "pos.com" }
+}

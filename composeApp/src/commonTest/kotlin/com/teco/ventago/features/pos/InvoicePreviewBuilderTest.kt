@@ -115,6 +115,28 @@ class InvoicePreviewBuilderTest {
     }
 
     @Test
+    fun registeredFinalConsumerWithoutCedulaShowsStoredRucWhenItIsNotPlaceholder() {
+        val preview = InvoicePreviewBuilder.build(
+            state = baseState(
+                finalCustomer = false,
+                selectedCustomerFeCustomerType = FINAL_CONSUMER_FE_CUSTOMER_TYPE,
+                customer = CustomerListItem(
+                    id = 53,
+                    name = "Cliente viejo",
+                    ruc = "1-26-2178",
+                    status = 1,
+                    invoiceCustomer = 1,
+                    updatedAt = 0,
+                ),
+            ),
+            business = business(),
+        )
+
+        assertEquals("Consumidor Final", preview.receptor.type)
+        assertEquals("1-26-2178", preview.receptor.identification)
+    }
+
+    @Test
     fun groupsItbmsByRateWithoutDoubleCountingExemptBase() {
         val taxableLine = CartLine(
             lineId = "line-1",

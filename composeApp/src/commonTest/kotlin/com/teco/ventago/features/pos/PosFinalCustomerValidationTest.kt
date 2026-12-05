@@ -94,6 +94,39 @@ class PosFinalCustomerValidationTest {
         assertNotNull(finalCustomer)
         assertNull(finalCustomer.email)
         assertEquals("Ana", finalCustomer.name)
+        assertNull(
+            PosState(
+                customer = CustomerListItem(
+                    id = 12L,
+                    name = "Otro placeholder",
+                    email = "legacy@POS.COM",
+                    ruc = "123",
+                    status = 1,
+                    invoiceCustomer = 1,
+                    updatedAt = 123L
+                )
+            ).cartCustomerDisplay()?.email
+        )
+    }
+
+    @Test
+    fun registeredFinalConsumerWithoutCedulaShowsStoredRucWhenItIsNotPlaceholder() {
+        val display = PosState(
+            customer = CustomerListItem(
+                id = 53L,
+                name = "Cliente viejo",
+                ruc = "1-26-2178",
+                status = 1,
+                invoiceCustomer = 1,
+                updatedAt = 123L,
+            ),
+            finalCustomer = false,
+            selectedCustomerFeCustomerType = FINAL_CONSUMER_FE_CUSTOMER_TYPE,
+        ).cartCustomerDisplay()
+
+        assertNotNull(display)
+        assertEquals("Ruc", display.identificationLabel)
+        assertEquals("1-26-2178", display.identificationValue)
     }
 
     @Test

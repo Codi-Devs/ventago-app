@@ -609,9 +609,13 @@ internal fun registeredCustomerIdentification(
 ): RegisteredCustomerIdentification {
     if (showsRegisteredFinalConsumer(feCustomerType, ruc)) {
         val cedula = cedulaCf?.trim()?.takeIf { it.isNotEmpty() }
+        if (cedula != null) {
+            return RegisteredCustomerIdentification(label = "Cédula", value = cedula)
+        }
+        val storedTaxId = ruc?.trim()?.takeIf { it.isNotEmpty() && !isPlaceholderConsumerTaxId(it) }
         return RegisteredCustomerIdentification(
-            label = cedula?.let { "Cédula" },
-            value = cedula,
+            label = storedTaxId?.let { "Ruc" },
+            value = storedTaxId,
         )
     }
     val taxId = ruc?.trim()?.takeIf { it.isNotEmpty() }
