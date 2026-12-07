@@ -531,34 +531,37 @@ private fun AppSessionHost(
                     },
                     bottomBar = {
                     val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                    Box(Modifier.fillMaxWidth().padding(bottom = navigationBarBottom)) {
-                    currentScreen.bottomBar?.let {
-                        if (currentScreen == PosScreens.POSScreen || currentScreen == PosScreens.POSProductScreen || currentScreen == PosScreens.CartScreen) {
-                            val auxbackStackEntry = remember { navController.getBackStackEntry(PosScreens.POS.name) }
-                            it(auxbackStackEntry) { destination ->
-                                navController.navigate(destination.name)
-                            }
-                        } else {
-                            it(backStackEntry) { destination ->
-                                navController.navigate(destination.name)
+                    val customBottomBar = currentScreen.bottomBar
+                    if (customBottomBar != null) {
+                        Box(Modifier.fillMaxWidth().padding(bottom = navigationBarBottom)) {
+                            if (currentScreen == PosScreens.POSScreen || currentScreen == PosScreens.POSProductScreen || currentScreen == PosScreens.CartScreen) {
+                                val auxbackStackEntry = remember { navController.getBackStackEntry(PosScreens.POS.name) }
+                                customBottomBar(auxbackStackEntry) { destination ->
+                                    navController.navigate(destination.name)
+                                }
+                            } else {
+                                customBottomBar(backStackEntry) { destination ->
+                                    navController.navigate(destination.name)
+                                }
                             }
                         }
+                        return@Scaffold
+                    }
 
-                    }?: run {
-                        val visibleBottomScreens = bottomNavKeys.map(BottomNavKey::selectedScreen)
-                        if (currentScreen !in visibleBottomScreens || bottomNavKeys.isEmpty())
-                            return@Scaffold
+                    val visibleBottomScreens = bottomNavKeys.map(BottomNavKey::selectedScreen)
+                    if (currentScreen !in visibleBottomScreens || bottomNavKeys.isEmpty()) {
+                        return@Scaffold
+                    }
 
-                        NavigationBar(
-                            windowInsets = WindowInsets(0, 0, 0, 0),
-                            modifier = Modifier.fillMaxWidth().shadow(
-                                elevation = 10.dp,
-                                shape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
-                            ),
-                            containerColor = cardContainerColor(),
-                            tonalElevation = 8.dp,
-
-                            ) {
+                    NavigationBar(
+                        windowInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom),
+                        modifier = Modifier.fillMaxWidth().shadow(
+                            elevation = 10.dp,
+                            shape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
+                        ),
+                        containerColor = cardContainerColor(),
+                        tonalElevation = 8.dp,
+                    ) {
                             bottomNavKeys.forEach { item ->
                                 NavigationBarItem(
                                     selected = currentScreen == item.selectedScreen,
@@ -642,8 +645,6 @@ private fun AppSessionHost(
                                 )
                             }
 
-                        }
-                    }
                     }
                     }
                 ) { innerPadding ->
