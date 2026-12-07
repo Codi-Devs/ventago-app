@@ -12,6 +12,7 @@ import com.teco.ventago.features.business.domain.model.Country
 import com.teco.ventago.features.business.domain.model.Currency
 import com.teco.ventago.features.business.domain.model.requests.RegisterBusinessRequest
 import com.teco.ventago.features.customers.domain.CustomerService
+import com.teco.ventago.features.customers.domain.rucAfterValidation
 import com.teco.ventago.features.financialProfile.domain.FinancialProfileService
 import com.teco.ventago.features.product.domain.ProductService
 import com.teco.ventago.utils.emailRegex
@@ -227,6 +228,7 @@ class BusinessRegisterViewModel(
                 val response = customerService.validateRUCRegister(state.ruc)
                 updateState {
                     copy(
+                        ruc = rucAfterValidation(state.ruc, response.ruc),
                         name = response.legalName,
                         invalidName = false,
                     )

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.teco.ventago.core.BaseViewModel
 import com.teco.ventago.core.location.PanamaLocations
 import com.teco.ventago.features.customers.domain.CustomerService
+import com.teco.ventago.features.customers.domain.rucAfterValidation
 import com.teco.ventago.features.customers.domain.models.Customer
 import com.teco.ventago.features.customers.domain.models.CustomerTaxRetentionCatalog
 import com.teco.ventago.features.customers.domain.models.UpdateCustomerDetailsRequest
@@ -389,6 +390,7 @@ class CustomerFormViewModel(
             }.onSuccess { validated ->
                 updateState {
                     copy(
+                        ruc = rucAfterValidation(current.ruc, validated.ruc),
                         rucCheckDigit = validated.dv,
                         legalName = validated.legalName,
                         name = validated.legalName,
@@ -430,6 +432,7 @@ class CustomerFormViewModel(
             }.onSuccess { validated ->
                 updateState {
                     copy(
+                        ruc = rucAfterValidation(current.ruc, validated.ruc),
                         rucCheckDigit = validated.dv,
                         legalName = validated.legalName,
                         name = validated.legalName,

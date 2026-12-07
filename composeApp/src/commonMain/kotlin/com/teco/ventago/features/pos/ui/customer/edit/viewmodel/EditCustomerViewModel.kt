@@ -7,6 +7,7 @@ import com.teco.ventago.core.logger.ILoggerService
 import com.teco.ventago.core.logger.Log
 import com.teco.ventago.core.logger.LogLevel
 import com.teco.ventago.features.customers.domain.CustomerService
+import com.teco.ventago.features.customers.domain.rucAfterValidation
 import com.teco.ventago.features.financialProfile.domain.FinancialProfileService
 import com.teco.ventago.features.invoicing.domain.models.FeCustomerType
 import com.teco.ventago.utils.isValidPanamaCedula
@@ -178,6 +179,7 @@ class EditCustomerViewModel(
                 val response = customerService.validateRUC(state.ruc, businessId)
                 updateState {
                     copy(
+                        ruc = rucAfterValidation(state.ruc, response.ruc),
                         rucCheckDigit = response.dv,
                         legalName = response.legalName,
                         name = response.legalName,
