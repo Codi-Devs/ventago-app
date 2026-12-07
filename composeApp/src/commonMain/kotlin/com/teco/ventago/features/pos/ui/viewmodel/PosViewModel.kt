@@ -44,8 +44,6 @@ import com.teco.ventago.features.orders.domain.models.requests.CreateOrderReques
 import com.teco.ventago.features.orders.domain.models.requests.CreateOrderTotals
 import com.teco.ventago.features.orders.domain.models.requests.DeliveryLocation
 import com.teco.ventago.features.orders.domain.models.requests.Exportation
-import com.teco.ventago.features.orders.domain.models.requests.FOREIGN_OPERATION_CURRENCY
-import com.teco.ventago.features.orders.domain.models.requests.FOREIGN_OPERATION_INCOTERM
 import com.teco.ventago.features.orders.domain.models.requests.exportationForDocument
 import com.teco.ventago.features.orders.domain.models.requests.FinalCustomerInfo
 import com.teco.ventago.features.orders.domain.models.requests.Invoice
@@ -4152,8 +4150,9 @@ class PosViewModel(
         } else if (key == "10") {
             updateState {
                 copy(
-                    exportIncoterm = FOREIGN_OPERATION_INCOTERM,
-                    exportCurrency = FOREIGN_OPERATION_CURRENCY,
+                    enabledOperationNature = true,
+                    exportIncoterm = "",
+                    exportCurrency = "PAB",
                     exportPortOfLoading = ""
                 )
             }
