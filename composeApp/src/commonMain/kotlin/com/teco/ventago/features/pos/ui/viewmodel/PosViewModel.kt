@@ -44,6 +44,7 @@ import com.teco.ventago.features.orders.domain.models.requests.CreateOrderReques
 import com.teco.ventago.features.orders.domain.models.requests.CreateOrderTotals
 import com.teco.ventago.features.orders.domain.models.requests.DeliveryLocation
 import com.teco.ventago.features.orders.domain.models.requests.Exportation
+import com.teco.ventago.features.orders.domain.models.requests.exportationForDocument
 import com.teco.ventago.features.orders.domain.models.requests.FinalCustomerInfo
 import com.teco.ventago.features.orders.domain.models.requests.Invoice
 import com.teco.ventago.features.orders.domain.models.requests.InvoiceCharge
@@ -2450,14 +2451,12 @@ class PosViewModel(
             )
         }
 
-        var exportation: Exportation? = null
-        if (state.selectedDocType == "03" || state.selectedDocType == "10") { // Exportation type
-            exportation = Exportation(
-                incoterm = state.exportIncoterm,
-                currency = state.exportCurrency,
-                portOfLoading = state.exportPortOfLoading
-            )
-        }
+        val exportation: Exportation? = exportationForDocument(
+            state.selectedDocType,
+            state.exportIncoterm,
+            state.exportCurrency,
+            state.exportPortOfLoading,
+        )
 
 
         var logistics: Logistics? = null
@@ -4151,9 +4150,10 @@ class PosViewModel(
         } else if (key == "10") {
             updateState {
                 copy(
-                    exportIncoterm = "CPT",
-                    exportCurrency = "USD",
-                    exportPortOfLoading = "No aplica"
+                    enabledOperationNature = true,
+                    exportIncoterm = "",
+                    exportCurrency = "PAB",
+                    exportPortOfLoading = ""
                 )
             }
         } else {

@@ -244,6 +244,31 @@ data class Exportation(
     @SerialName("port_of_loading") val portOfLoading: String? = null
 )
 
+const val FOREIGN_OPERATION_DOC_TYPE = "10"
+const val FOREIGN_OPERATION_INCOTERM = "FCA"
+const val FOREIGN_OPERATION_CURRENCY = "USD"
+
+fun showsExportationForm(docType: String): Boolean = docType == "03"
+
+fun exportationForDocument(
+    docType: String,
+    incoterm: String?,
+    currency: String?,
+    portOfLoading: String?,
+): Exportation? = when (docType) {
+    "03" -> Exportation(
+        incoterm = incoterm,
+        currency = currency,
+        portOfLoading = portOfLoading,
+    )
+    FOREIGN_OPERATION_DOC_TYPE -> Exportation(
+        incoterm = FOREIGN_OPERATION_INCOTERM,
+        currency = FOREIGN_OPERATION_CURRENCY,
+        portOfLoading = null,
+    )
+    else -> null
+}
+
 @Serializable
 data class Logistics(
     @SerialName("total_packages_number") val totalPackagesNumber: Int? = null,

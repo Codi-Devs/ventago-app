@@ -133,6 +133,7 @@ import com.teco.ventago.design_system.theme.titleMedium
 import com.teco.ventago.design_system.theme.vanishedBackgroundColor
 import com.teco.ventago.features.invoicing.domain.models.InvoiceStatus
 import com.teco.ventago.features.invoicing.domain.presentInvoiceWarning
+import com.teco.ventago.features.orders.domain.models.requests.showsExportationForm
 import com.teco.ventago.features.pos.domain.models.CartLine
 import com.teco.ventago.features.pos.domain.models.Tax
 import com.teco.ventago.features.pos.ui.viewmodel.ProductViewMode
@@ -1539,7 +1540,7 @@ private fun AdditionalInfoSheet(
         mutableStateOf(uiState.bottomNoteSettings != null && !uiState.bottomNoteRefreshFailed)
     }
 
-    val isExport = uiState.selectedDocType == "03" || uiState.selectedDocType == "10" // Exportación
+    val isExport = showsExportationForm(uiState.selectedDocType)
     val showBottomNoteOption = uiState.bottomNoteSettings != null &&
         !uiState.bottomNoteRefreshFailed &&
         uiState.bottomNoteSettings.title.isNotBlank() &&

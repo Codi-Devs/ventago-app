@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import com.teco.ventago.design_system.buttons.ButtonM
 import com.teco.ventago.design_system.organism.CartOrganism
+import com.teco.ventago.features.orders.domain.models.requests.showsExportationForm
 import com.teco.ventago.features.pos.ui.viewmodel.FlowMode
 import com.teco.ventago.features.pos.ui.viewmodel.OrderCreationStep
 import com.teco.ventago.features.pos.ui.viewmodel.PosViewModel
@@ -43,7 +44,7 @@ fun CartScreenBottomBar(backStackEntry: NavBackStackEntry?, navigate: (PosScreen
 
     ButtonM(
         onClick = {
-            if (uiState.selectedDocType == "03" || uiState.selectedDocType == "10") { // Exportation
+            if (showsExportationForm(uiState.selectedDocType)) {
                 if (!viewModel.hasExportationData()) {
                     // Missing exportation data → open modal, expand export section
                     viewModel.openAdditionalSheetExpandExport()
