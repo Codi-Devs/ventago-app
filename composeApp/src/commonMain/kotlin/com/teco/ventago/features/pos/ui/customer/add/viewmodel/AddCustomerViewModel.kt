@@ -8,6 +8,7 @@ import com.teco.ventago.core.logger.ILoggerService
 import com.teco.ventago.core.logger.Log
 import com.teco.ventago.core.logger.LogLevel
 import com.teco.ventago.features.customers.domain.CustomerService
+import com.teco.ventago.features.customers.domain.rucAfterValidation
 import com.teco.ventago.features.customers.domain.models.Customer
 import com.teco.ventago.features.customers.domain.models.CustomerListItem
 import com.teco.ventago.features.customers.domain.models.CustomerTaxRetentionCatalog
@@ -403,7 +404,7 @@ class AddCustomerViewModel(
                 val response = customerService.validateRUC(state.ruc, businessId)
                 updateState {
                     copy(
-                        ruc = response.ruc.ifBlank { state.ruc },
+                        ruc = rucAfterValidation(state.ruc, response.ruc),
                         rucCheckDigit = response.dv,
                         legalName = response.legalName,
                         name = response.legalName,
@@ -450,7 +451,7 @@ class AddCustomerViewModel(
                 val response = customerService.validateRUC(state.ruc, businessId)
                 updateState {
                     copy(
-                        ruc = response.ruc.ifBlank { state.ruc },
+                        ruc = rucAfterValidation(state.ruc, response.ruc),
                         rucCheckDigit = response.dv,
                         legalName = response.legalName,
                         name = response.legalName,
