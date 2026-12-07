@@ -178,6 +178,7 @@ class EditCustomerViewModel(
                 val response = customerService.validateRUC(state.ruc, businessId)
                 updateState {
                     copy(
+                        ruc = response.ruc.ifBlank { state.ruc },
                         rucCheckDigit = response.dv,
                         legalName = response.legalName,
                         name = response.legalName,

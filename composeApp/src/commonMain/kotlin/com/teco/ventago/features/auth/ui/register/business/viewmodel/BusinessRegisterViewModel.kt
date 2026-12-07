@@ -227,6 +227,7 @@ class BusinessRegisterViewModel(
                 val response = customerService.validateRUCRegister(state.ruc)
                 updateState {
                     copy(
+                        ruc = response.ruc.ifBlank { state.ruc },
                         name = response.legalName,
                         invalidName = false,
                     )

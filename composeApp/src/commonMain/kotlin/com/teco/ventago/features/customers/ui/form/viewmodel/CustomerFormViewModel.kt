@@ -389,6 +389,7 @@ class CustomerFormViewModel(
             }.onSuccess { validated ->
                 updateState {
                     copy(
+                        ruc = validated.ruc.ifBlank { current.ruc },
                         rucCheckDigit = validated.dv,
                         legalName = validated.legalName,
                         name = validated.legalName,
@@ -430,6 +431,7 @@ class CustomerFormViewModel(
             }.onSuccess { validated ->
                 updateState {
                     copy(
+                        ruc = validated.ruc.ifBlank { current.ruc },
                         rucCheckDigit = validated.dv,
                         legalName = validated.legalName,
                         name = validated.legalName,
