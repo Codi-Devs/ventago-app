@@ -25,7 +25,9 @@ data class ManualPaymentItemRequest(
     @SerialName("payment_date") val paymentDate: String,
     @SerialName("due_date") val dueDate: String? = null,
     @SerialName("description") val description: String? = null,
-    @SerialName("applications") val applications: List<PaymentApplicationRequest>? = null
+    @SerialName("applications") val applications: List<PaymentApplicationRequest>? = null,
+    @SerialName("bank_account_id") val bankAccountId: Long? = null,
+    @SerialName("bank_reference") val bankReference: String? = null
 )
 
 @Serializable
