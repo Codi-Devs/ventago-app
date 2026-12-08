@@ -3,6 +3,7 @@
 #   fastlane/release.sh patch
 #   fastlane/release.sh minor
 #   fastlane/release.sh 2.0.0
+#   fastlane/release.sh ios
 #   fastlane/release.sh verify
 #   bundle exec fastlane release bump:patch
 #   bundle exec fastlane release skip_bump:true
@@ -143,6 +144,84 @@ def prepare_play_changelog(text)
   )
 end
 
+def current_ipa
+  path = File.join(repo_root, "VentaGo.ipa")
+  return nil unless File.file?(path)
+
+  require "open3"
+  require "tmpdir"
+  Dir.mktmpdir("ventago-ipa") do |dir|
+    data, status = Open3.capture2("unzip", "-p", path, "Payload/*.app/Info.plist")
+    return nil unless status.success? && !data.empty?
+
+    plist = File.join(dir, "Info.plist")
+    File.binwrite(plist, data)
+    short, short_status = Open3.capture2("plutil", "-extract", "CFBundleShortVersionString", "raw", "-o", "-", plist)
+    build, build_status = Open3.capture2("plutil", "-extract", "CFBundleVersion", "raw", "-o", "-", plist)
+    return nil unless short_status.success? && build_status.success?
+    return nil unless short.strip == read_marketing_version && build.strip == read_ios_build
+
+    path
+  end
+end
+
+def archive_ios
+  build_app(
+    project: File.join(repo_root, "iosApp/iosApp.xcodeproj"),
+    scheme: "iosApp",
+    configuration: "Release",
+    export_method: "app-store",
+    export_team_id: "2Q56QR79M2",
+    destination: "generic/platform=iOS",
+    xcargs: "DEVELOPMENT_TEAM=2Q56QR79M2",
+    include_bitcode: false,
+    include_symbols: true,
+    output_directory: repo_root,
+    output_name: "VentaGo"
+  )
+end
+
+def archive_ios_with_retry
+  attempt = 1
+  begin
+    archive_ios
+  rescue StandardError => error
+    raise if attempt >= 2
+
+    UI.important("El archive falló (#{error.message.to_s.lines.first.to_s.strip}). Se reintenta una vez, sin cambiar la versión.")
+    attempt += 1
+    retry
+  end
+end
+
+def upload_testflight(notes, ipa)
+  params = {
+    api_key: asc_api_key,
+    changelog: notes,
+    skip_waiting_for_build_processing: true,
+    distribute_external: false
+  }
+  params[:ipa] = ipa unless ipa.nil?
+  attempt = 1
+  begin
+    upload_to_testflight(params)
+  rescue StandardError => error
+    message = error.message.to_s
+    if message.match?(/Redundant Binary Upload|already uploaded a build/i)
+      UI.success("TestFlight ya tiene este binario.")
+      return
+    end
+    raise unless message.match?(/Server error got 5\d\d|Service Unavailable|Bad Gateway|Gateway Timeout|Internal Server Error/i)
+    raise if attempt >= 5
+
+    wait = 20 * (2**(attempt - 1))
+    UI.important("App Store Connect respondió #{message.lines.first.to_s.strip}. Reintento #{attempt + 1} de 5 en #{wait}s.")
+    sleep(wait)
+    attempt += 1
+    retry
+  end
+end
+
 def upload_play(package_name, aab)
   upload_to_play_store(
     package_name: package_name,
@@ -196,27 +275,18 @@ lane :android_internal do
   )
 end
 
-desc "Archiva iOS y lo sube a TestFlight"
+desc "Archiva iOS y lo sube a TestFlight. Reintenta un archive y los 500 de Apple"
 lane :ios_testflight do
   ios_env!
   notes = release_notes!
-  build_app(
-    project: File.join(repo_root, "iosApp/iosApp.xcodeproj"),
-    scheme: "iosApp",
-    configuration: "Release",
-    export_method: "app-store",
-    export_team_id: "2Q56QR79M2",
-    destination: "generic/platform=iOS",
-    xcargs: "DEVELOPMENT_TEAM=2Q56QR79M2",
-    include_bitcode: false,
-    include_symbols: true
-  )
-  upload_to_testflight(
-    api_key: asc_api_key,
-    changelog: notes,
-    skip_waiting_for_build_processing: true,
-    distribute_external: false
-  )
+  ipa = current_ipa
+  if ipa
+    UI.message("IPA ya compilada para #{read_marketing_version} (#{read_ios_build}). Se sube esa, sin archivar otra vez.")
+    upload_testflight(notes, ipa)
+  else
+    archive_ios_with_retry
+    upload_testflight(notes, nil)
+  end
 end
 
 desc "Comprueba en Play y TestFlight la versión que está en el repo. No sube nada"

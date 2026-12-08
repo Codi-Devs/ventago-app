@@ -147,8 +147,8 @@ android {
         applicationId = "com.teco.ventago"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 70
-        versionName = "1.7.6"
+        versionCode = 71
+        versionName = "1.7.7"
         buildConfigField("boolean", "IS_POS_BUILD", "false")
     }
 

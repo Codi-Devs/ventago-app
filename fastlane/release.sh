@@ -5,6 +5,7 @@
 #   fastlane/release.sh patch
 #   fastlane/release.sh minor
 #   fastlane/release.sh 2.0.0
+#   fastlane/release.sh ios
 #   fastlane/release.sh verify
 set -eu
 
@@ -22,7 +23,7 @@ if [ -z "${ANDROID_HOME:-}" ] && [ -d "${HOME}/Library/Android/sdk" ]; then
 fi
 
 if [ "$#" -ne 1 ]; then
-  echo "uso: fastlane/release.sh patch|minor|X.Y.Z|verify" >&2
+  echo "uso: fastlane/release.sh patch|minor|X.Y.Z|ios|verify" >&2
   exit 2
 fi
 
@@ -34,9 +35,12 @@ case "$1" in
     bundle exec fastlane verify
     exit 0
     ;;
+  ios)
+    bundle exec fastlane ios_testflight
+    ;;
   *)
     printf '%s\n' "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || {
-      echo "uso: fastlane/release.sh patch|minor|X.Y.Z|verify" >&2
+      echo "uso: fastlane/release.sh patch|minor|X.Y.Z|ios|verify" >&2
       exit 2
     }
     bundle exec fastlane release "version:$1"
