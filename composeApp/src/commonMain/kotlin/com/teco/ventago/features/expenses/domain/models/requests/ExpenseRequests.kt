@@ -30,7 +30,9 @@ data class UpsertExpensePaymentRequest(
     @SerialName("payment_date") val paymentDate: String? = null,
     @SerialName("due_date") val dueDate: String? = null,
     @SerialName("proof_file_url") val proofFileUrl: String? = null,
-    @SerialName("payment_status") val paymentStatus: String? = null
+    @SerialName("payment_status") val paymentStatus: String? = null,
+    @SerialName("bank_account_id") val bankAccountId: Long? = null,
+    @SerialName("bank_reference") val bankReference: String? = null
 )
 
 @Serializable
@@ -82,7 +84,9 @@ data class InitialExpensePaymentRequest(
     @SerialName("payment_method") val paymentMethod: String,
     @SerialName("amount_paid") val amountPaid: Double,
     @SerialName("payment_date") val paymentDate: String? = null,
-    @SerialName("due_date") val dueDate: String? = null
+    @SerialName("due_date") val dueDate: String? = null,
+    @SerialName("bank_account_id") val bankAccountId: Long? = null,
+    @SerialName("bank_reference") val bankReference: String? = null
 )
 
 data class ExpenseProofFile(

@@ -202,7 +202,9 @@ data class CreateOrderPayment(
     val type: Int,
     val description: String? = null,
     val amount: String,
-    @SerialName("due_date") val dueDate: String? = null // ISO string
+    @SerialName("due_date") val dueDate: String? = null, // ISO string
+    @SerialName("bank_account_id") val bankAccountId: Long? = null,
+    @SerialName("bank_reference") val bankReference: String? = null
 )
 
 // ================= References / Retentions / OrderRef =================
