@@ -1,5 +1,6 @@
 package com.teco.ventago
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -358,7 +359,16 @@ private fun AppSessionHost(
                     },
                     topBar = {
                     if (mainState.hideAppVar || !currentScreen.showAppBar) {
-                        Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+                        val statusBar = Modifier.windowInsetsTopHeight(WindowInsets.statusBars)
+                        if (currentScreen == PosScreens.HomeScreen) {
+                            Spacer(
+                                statusBar
+                                    .fillMaxWidth()
+                                    .background(cardContainerColor())
+                            )
+                        } else {
+                            Spacer(statusBar)
+                        }
                         return@Scaffold
                     }
                     // TODO: decide when to use colored app bar
