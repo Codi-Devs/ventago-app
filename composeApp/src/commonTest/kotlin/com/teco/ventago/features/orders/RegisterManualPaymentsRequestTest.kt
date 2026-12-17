@@ -9,6 +9,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 class RegisterManualPaymentsRequestTest {
     private val json = Json {
@@ -50,7 +52,9 @@ class RegisterManualPaymentsRequestTest {
 
         val encoded = json.encodeToString(request)
 
-        assertTrue(encoded.contains(""""skip_invoicing":true""""))
+        assertEquals(JsonPrimitive(true), json.parseToJsonElement(encoded).jsonObject["skip_invoicing"])
+        assertTrue(!encoded.contains("bank_account_id"))
+        assertTrue(!encoded.contains("bank_reference"))
     }
 
     @Test

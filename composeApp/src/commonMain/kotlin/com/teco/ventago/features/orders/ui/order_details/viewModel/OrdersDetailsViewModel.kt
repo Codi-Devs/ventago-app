@@ -1,5 +1,7 @@
 package com.teco.ventago.features.orders.ui.order_details.viewModel
 
+import com.teco.ventago.features.bank.BankHint
+
 import com.teco.ventago.features.customers.domain.models.FiscalCountryValidation
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewModelScope
@@ -2064,13 +2066,25 @@ class OrdersDetailsViewModel(
         }
     }
 
+    fun updateRegisterBankHint(rowId: Int, hint: BankHint) = updateState {
+        copy(registerPaymentState = registerPaymentState.copy(
+            rows = registerPaymentState.rows.map { if (it.id == rowId) it.copy(bankHint = hint) else it }
+        ))
+    }
+
+    fun updateManualBankHint(code: Int, hint: BankHint) = updateState {
+        copy(manualPayment = manualPayment.copy(bankHints = manualPayment.bankHints + (code to hint)))
+    }
+
     fun updateRegisterPaymentMethod(rowId: Int, methodCode: Int) {
         val current = uiState.value.registerPaymentState
         updateState {
             copy(
                 registerPaymentState = current.copy(
                     rows = current.rows.map { row ->
-                        if (row.id == rowId) row.copy(paymentMethodCode = methodCode) else row
+                        if (row.id == rowId && row.paymentMethodCode != methodCode) {
+                            row.copy(paymentMethodCode = methodCode, bankHint = BankHint())
+                        } else row
                     },
                     errorMessage = null
                 )
@@ -2217,6 +2231,7 @@ class OrdersDetailsViewModel(
             val payments = registerState.rows.map { row ->
                 OrderPaymentSubmission(
                     methodCode = row.paymentMethodCode,
+                    bankHint = row.bankHint,
                     amountCents = OrderCxcValidators.parseCents(row.amountInput),
                     paymentDateIso = toPanamaDateTime(row.paymentDateIso),
                     applications = if (registerState.mode == RegisterPaymentMode.MANUAL) {
@@ -2797,6 +2812,7 @@ class OrdersDetailsViewModel(
                     totalToChargeCents = orderTotalCents ?: current.totalToChargeCents,
                     methodOptions = ManualPaymentMethodOption.getAllOptions(),
                     charged = if (show) emptyMap() else current.charged,
+                    bankHints = if (show) emptyMap() else current.bankHints,
                     otherPaymentDescription = if (show) "" else current.otherPaymentDescription,
                     errorMessage = null,
                     confirmNonFiscal = if (show) confirmNonFiscal else false,
@@ -2826,6 +2842,7 @@ class OrdersDetailsViewModel(
             copy(
                 manualPayment = mp.copy(
                     charged = nextCharged,
+                    bankHints = mp.bankHints - code,
                     errorMessage = null
                 )
             )
@@ -2908,7 +2925,7 @@ class OrdersDetailsViewModel(
 
             val allocations = mp.charged.entries
                 .filter { it.value > 0L }
-                .map { PaymentAllocation(methodCode = it.key, amountCents = it.value) }
+                .map { PaymentAllocation(methodCode = it.key, amountCents = it.value, bankHint = mp.bankHints[it.key]) }
 
             val otherDesc = if (mp.requiresOtherDesc) mp.otherPaymentDescription.trim()
                 .ifBlank { null } else null

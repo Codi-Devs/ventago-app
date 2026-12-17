@@ -1,5 +1,10 @@
 package com.teco.ventago.features.pos.ui
 
+import com.teco.ventago.features.bank.BankHint
+import com.teco.ventago.features.bank.BankPaymentFields
+import com.teco.ventago.features.bank.bankAccounts
+import com.teco.ventago.features.bank.receiptKind
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -501,6 +506,7 @@ private fun FriendlySuccessScreen(
                         }
                     },
                     onOtherDescription = viewModel::setOtherDescription,
+                    onBankHint = viewModel::updateBankHint,
                     onConfirm = viewModel::submitPaymentLinkManualPayments,
                 )
             } else if (paymentLinkInvoiceIssued || canOpenInvoiceActions || paymentLinkInternalPdfReady) {
@@ -1107,6 +1113,7 @@ private fun ReleasedPaymentLinkManualPanel(
     methodOptions: List<Pair<Int, String>>,
     onToggleMethod: (Int, Boolean) -> Unit,
     onOtherDescription: (String) -> Unit,
+    onBankHint: (Int, BankHint) -> Unit,
     onConfirm: () -> Unit,
 ) {
     val selected = uiState.charged.filterValues { it > 0L }
@@ -1126,6 +1133,7 @@ private fun ReleasedPaymentLinkManualPanel(
         )
         Spacer(modifier = Modifier.height(16.dp))
 
+        val accounts = bankAccounts()
         methodOptions.forEach { (code, label) ->
             val isSelected = uiState.charged.containsKey(code)
             ManualPaymentMethodRow(
@@ -1136,6 +1144,11 @@ private fun ReleasedPaymentLinkManualPanel(
                 selected = isSelected,
                 onClick = { onToggleMethod(code, !isSelected) }
             )
+            if (isSelected) {
+                BankPaymentFields(accounts, receiptKind(code), uiState.bankHints[code] ?: BankHint()) {
+                    onBankHint(code, it)
+                }
+            }
             Spacer(modifier = Modifier.height(8.dp))
         }
 

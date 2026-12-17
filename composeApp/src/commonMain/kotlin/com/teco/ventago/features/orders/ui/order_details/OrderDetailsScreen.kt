@@ -1,5 +1,10 @@
 package com.teco.ventago.features.orders.ui.order_details
 
+import com.teco.ventago.features.bank.BankHint
+import com.teco.ventago.features.bank.BankPaymentFields
+import com.teco.ventago.features.bank.bankAccounts
+import com.teco.ventago.features.bank.receiptKind
+
 import com.teco.ventago.features.customers.domain.models.displayCustomerEmail
 import com.teco.ventago.features.customers.ui.form.viewmodel.CustomerCountries
 import androidx.compose.animation.AnimatedVisibility
@@ -1385,6 +1390,7 @@ fun OrderDetailsScreen(
                 },
                 methodOptions = ManualPaymentMethodOption.getAllOptions().map { it.id to it.displayName },
                 charged = uiState.manualPayment.charged,
+                onBankHint = viewModel::updateManualBankHint,
                 otherPaymentDescription = uiState.manualPayment.otherPaymentDescription,
                 onToggleMethod = { code, selected ->
                     viewModel.onToggleMethod(code, selected)
@@ -1478,6 +1484,7 @@ fun OrderDetailsScreen(
                     onModeSelected = { viewModel.setRegisterPaymentMode(it) },
                     onAddPayment = { viewModel.addRegisterPaymentRow() },
                     onRemovePayment = { viewModel.removeRegisterPaymentRow(it) },
+                    onBankHint = viewModel::updateRegisterBankHint,
                     onPaymentMethodChanged = { rowId, methodCode ->
                         viewModel.updateRegisterPaymentMethod(rowId, methodCode)
                     },
@@ -2822,6 +2829,7 @@ private fun RegisterPaymentsBottomSheet(
     onAddPayment: () -> Unit,
     onRemovePayment: (Int) -> Unit,
     onPaymentMethodChanged: (Int, Int) -> Unit,
+    onBankHint: (Int, BankHint) -> Unit,
     onPaymentAmountChanged: (Int, String) -> Unit,
     onPaymentDateChanged: (Int, String) -> Unit,
     onAddApplication: (Int) -> Unit,
@@ -2831,6 +2839,7 @@ private fun RegisterPaymentsBottomSheet(
     onSubmit: () -> Unit
 ) {
     val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
+    val accounts = bankAccounts()
     val methods = remember { ManualPaymentMethodOption.getAllOptions() }
 
     Column(
@@ -2904,6 +2913,9 @@ private fun RegisterPaymentsBottomSheet(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    BankPaymentFields(accounts, receiptKind(row.paymentMethodCode), row.bankHint) {
+                        onBankHint(row.id, it)
+                    }
                     InstallmentDueDateFieldKmp(
                         valueIso = row.paymentDateIso,
                         onDatePickedIso = { onPaymentDateChanged(row.id, it) },
@@ -3154,6 +3166,7 @@ fun OrderScreenManualPaymentBottomSheetHost(
     charged: Map<Int, Long>,
     otherPaymentDescription: String,
     onToggleMethod: (Int, Boolean) -> Unit,
+    onBankHint: (Int, BankHint) -> Unit,
     onAmountChange: (Int, Long) -> Unit,
     onOtherDesc: (String) -> Unit,
     onConfirmManualPayment: () -> Unit
@@ -3173,6 +3186,7 @@ fun OrderScreenManualPaymentBottomSheetHost(
         totalToCharge = totalToCharge,
         remaining = remaining,
         onToggleMethod = onToggleMethod,
+        onBankHint = onBankHint,
         onAmountChange = onAmountChange,
         onOtherDesc = onOtherDesc,
         onConfirm = onConfirmManualPayment,
@@ -3193,6 +3207,7 @@ fun ManualPaymentBottomSheet(
     totalToCharge: Long,
     remaining: Long,
     onToggleMethod: (Int, Boolean) -> Unit,
+    onBankHint: (Int, BankHint) -> Unit,
     onAmountChange: (Int, Long) -> Unit,
     onOtherDesc: (String) -> Unit,
     onConfirm: () -> Unit
@@ -3289,6 +3304,7 @@ fun ManualPaymentBottomSheet(
                                 if (!hasCharges) {
                                     ManualSelectPaymentMethodButton { pickingMethod = true }
                                 } else {
+                                    val accounts = bankAccounts()
                                     charged.keys.sorted().forEachIndexed { index, code ->
                                         val label = methodOptions.find { it.first == code }?.second
                                             ?: "Método $code"
@@ -3299,6 +3315,9 @@ fun ManualPaymentBottomSheet(
                                             onAmountChange = { onAmountChange(code, it) },
                                             onRemove = { onToggleMethod(code, false) }
                                         )
+                                        BankPaymentFields(
+                                            accounts, receiptKind(code), uiState.manualPayment.bankHints[code] ?: BankHint()
+                                        ) { onBankHint(code, it) }
                                         if (code == ManualPaymentMethodOption.OTHER_SPECIFY.id) {
                                             Spacer(Modifier.height(8.dp))
                                             DMOutlinedTextField(

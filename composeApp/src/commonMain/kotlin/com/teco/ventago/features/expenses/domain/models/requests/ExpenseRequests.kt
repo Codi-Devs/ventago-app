@@ -1,5 +1,8 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package com.teco.ventago.features.expenses.domain.models.requests
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -31,8 +34,8 @@ data class UpsertExpensePaymentRequest(
     @SerialName("due_date") val dueDate: String? = null,
     @SerialName("proof_file_url") val proofFileUrl: String? = null,
     @SerialName("payment_status") val paymentStatus: String? = null,
-    @SerialName("bank_account_id") val bankAccountId: Long? = null,
-    @SerialName("bank_reference") val bankReference: String? = null
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("bank_account_id") val bankAccountId: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("bank_reference") val bankReference: String? = null
 )
 
 @Serializable
@@ -85,8 +88,8 @@ data class InitialExpensePaymentRequest(
     @SerialName("amount_paid") val amountPaid: Double,
     @SerialName("payment_date") val paymentDate: String? = null,
     @SerialName("due_date") val dueDate: String? = null,
-    @SerialName("bank_account_id") val bankAccountId: Long? = null,
-    @SerialName("bank_reference") val bankReference: String? = null
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("bank_account_id") val bankAccountId: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("bank_reference") val bankReference: String? = null
 )
 
 data class ExpenseProofFile(

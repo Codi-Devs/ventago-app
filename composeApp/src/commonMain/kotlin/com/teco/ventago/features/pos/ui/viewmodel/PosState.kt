@@ -1,5 +1,7 @@
 package com.teco.ventago.features.pos.ui.viewmodel
 
+import com.teco.ventago.features.bank.BankHint
+
 import com.teco.ventago.core.LoadableState
 import com.teco.ventago.design_system.molecules.pos.GlobalDiscountMode
 import com.teco.ventago.design_system.organism.LoadingBottomSheetState
@@ -334,6 +336,7 @@ data class PosState(
     val query: String = "",
     val tipAmount: Long = 0,
     val tipIsPercentage: Boolean = true,
+    val bankHints: Map<Int, BankHint> = emptyMap(),
     val charged: Map<Int, Long> = mapOf(),
     val freeTrialAvailable: Boolean = false,
     // TODO Oscar check if needed

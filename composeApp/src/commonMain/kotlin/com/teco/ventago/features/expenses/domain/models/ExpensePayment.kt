@@ -11,6 +11,8 @@ data class ExpensePayment(
     @SerialName("payment_status") val paymentStatus: String? = null,
     @SerialName("amount_paid") val amountPaid: Double? = null,
     val reference: String? = null,
+    @SerialName("bank_account_id") val bankAccountId: Long? = null,
+    @SerialName("bank_reference") val bankReference: String? = null,
     @SerialName("proof_file_url") val proofFileUrl: String? = null,
     @SerialName("proof_file_name") val proofFileName: String? = null,
     val notes: String? = null,

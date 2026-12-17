@@ -1,5 +1,10 @@
 package com.teco.ventago.features.pos.ui
 
+import com.teco.ventago.features.bank.BankHint
+import com.teco.ventago.features.bank.BankPaymentFields
+import com.teco.ventago.features.bank.bankAccounts
+import com.teco.ventago.features.bank.receiptKind
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
@@ -519,6 +524,7 @@ fun PaymentScreenContent(
                 totalToCharge = totalToCharge,
                 remaining = remaining,
                 onToggleMethod = viewModel::toggleManualMethod,
+                onBankHint = viewModel::updateBankHint,
                 onAmountChange = viewModel::setManualAmount,
                 onOtherDesc = viewModel::setOtherDescription,
                 onAddInstallment = { dueDateIso, amountCents ->
@@ -613,6 +619,7 @@ fun PaymentScreenContent(
                 totalToCharge = totalToCharge,
                 remaining = remaining,
                 onToggleMethod = viewModel::toggleManualMethod,
+                onBankHint = viewModel::updateBankHint,
                 onAmountChange = viewModel::setManualAmount,
                 onOtherDesc = viewModel::setOtherDescription,
                 onAddInstallment = { dueDateIso, amountCents ->
@@ -1096,6 +1103,7 @@ private fun ManualAndInstallmentsSection(
     methodOptions: List<Pair<Int, String>>,
     selectedDocType: String,
     onToggleMethod: (Int, Boolean) -> Unit,
+    onBankHint: (Int, BankHint) -> Unit,
     onAmountChange: (Int, Long) -> Unit,
     onOtherDesc: (String) -> Unit,
     onAddInstallment: (String, Long) -> Unit,
@@ -1157,6 +1165,8 @@ private fun ManualAndInstallmentsSection(
                 minHeight = contentMinHeight,
                 allocationCard = {
                     PaymentAllocationCard(
+                        bankHints = ui.bankHints,
+                        onBankHint = onBankHint,
                         methodOptions = methodOptions,
                         charged = ui.charged,
                         installments = ui.installments,
@@ -1364,6 +1374,8 @@ private fun PaymentAllocationActionsLayout(
 
 @Composable
 private fun PaymentAllocationCard(
+    bankHints: Map<Int, BankHint>,
+    onBankHint: (Int, BankHint) -> Unit,
     methodOptions: List<Pair<Int, String>>,
     charged: Map<Int, Long>,
     installments: List<InstallmentUI>,
@@ -1402,6 +1414,7 @@ private fun PaymentAllocationCard(
                 SelectPaymentMethodButton(onClick = onOpenMethodSheet)
             } else {
                 Divider()
+                val accounts = bankAccounts()
                 val manualCodes = charged.keys.sorted()
                 manualCodes.forEachIndexed { index, code ->
                     PaymentChargeSummaryRow(
@@ -1416,6 +1429,9 @@ private fun PaymentAllocationCard(
                         onAmountClick = { onEditMethodAmount(code) },
                         onRemove = { onRemoveMethod(code) }
                     )
+                    BankPaymentFields(accounts, receiptKind(code), bankHints[code] ?: BankHint()) {
+                        onBankHint(code, it)
+                    }
                     if (index != manualCodes.lastIndex || installments.isNotEmpty()) {
                         Divider()
                     }

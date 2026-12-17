@@ -1,5 +1,7 @@
 package com.teco.ventago.features.orders.domain
 
+import com.teco.ventago.features.bank.BankHint
+
 import com.teco.ventago.core.LocalStorage
 import com.teco.ventago.core.Paged
 import com.teco.ventago.core.changes.IChangesManager
@@ -52,7 +54,8 @@ import kotlinx.serialization.json.Json
 
 data class PaymentAllocation(
     val methodCode: Int,
-    val amountCents: Long
+    val amountCents: Long,
+    val bankHint: BankHint? = null
 )
 
 data class ReceivableApplicationAllocation(
@@ -66,7 +69,8 @@ data class OrderPaymentSubmission(
     val paymentDateIso: String,
     val otherDescription: String? = null,
     val dueDateIso: String? = null,
-    val applications: List<ReceivableApplicationAllocation> = emptyList()
+    val applications: List<ReceivableApplicationAllocation> = emptyList(),
+    val bankHint: BankHint? = null
 )
 
 data class ReceivableRescheduleTerm(
@@ -386,6 +390,7 @@ class OrderService(
         val payments = allocations.map { allocation ->
             OrderPaymentSubmission(
                 methodCode = allocation.methodCode,
+                bankHint = allocation.bankHint,
                 amountCents = allocation.amountCents,
                 paymentDateIso = currentPanamaDateTimeIso(),
                 otherDescription = otherDescription
@@ -420,6 +425,8 @@ class OrderService(
 
                 ManualPaymentItemRequest(
                     type = payment.methodCode,
+                    bankAccountId = payment.bankHint?.accountId,
+                    bankReference = payment.bankHint?.normalizedReference,
                     amount = payment.amountCents.toDecimalString(),
                     paymentDate = payment.paymentDateIso,
                     dueDate = payment.dueDateIso,
