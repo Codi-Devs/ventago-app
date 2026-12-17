@@ -62,6 +62,7 @@ import com.teco.ventago.design_system.textfields.DMOutlinedTextField
 import com.teco.ventago.design_system.textfields.helpers.DMDropDownField
 import com.teco.ventago.core.file.SharedFile
 import com.teco.ventago.core.file.rememberDocumentPickerManager
+import com.teco.ventago.features.expenses.domain.expensePaymentDateValue
 import com.teco.ventago.features.expenses.domain.models.PaymentMethod
 import com.teco.ventago.design_system.theme.bodyMedium
 import com.teco.ventago.design_system.theme.bodyMediumBold
@@ -425,6 +426,7 @@ fun NewExpenseScreen(
                             payment = payment,
                             index = index,
                             canRemove = uiState.initialPayments.size > 1,
+                            emissionDate = uiState.emissionDate,
                             today = today,
                             tomorrow = tomorrow,
                             hasExpensesQr = uiState.hasExpensesQr,
@@ -933,6 +935,7 @@ private fun InitialPaymentEditor(
     payment: EditableInitialPayment,
     index: Int,
     canRemove: Boolean,
+    emissionDate: String,
     today: LocalDate,
     tomorrow: LocalDate,
     hasExpensesQr: Boolean,
@@ -994,7 +997,11 @@ private fun InitialPaymentEditor(
             )
         } else {
             InstallmentDueDateFieldKmp(
-                valueIso = payment.paymentDate,
+                valueIso = expensePaymentDateValue(
+                    emissionDate = emissionDate,
+                    todayIso = today.toString(),
+                    chosenPaymentDate = payment.paymentDate
+                ),
                 onDatePickedIso = { onUpdate(payment.copy(paymentDate = it)) },
                 label = "Fecha de pago",
                 modifier = Modifier,

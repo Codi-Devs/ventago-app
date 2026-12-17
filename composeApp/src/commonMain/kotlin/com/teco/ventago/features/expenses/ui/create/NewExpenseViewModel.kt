@@ -9,6 +9,7 @@ import com.teco.ventago.core.file.SharedFile
 import com.teco.ventago.design_system.organism.LoadingBottomSheetState
 import com.teco.ventago.design_system.organism.LoadingState
 import com.teco.ventago.features.expenses.domain.ExpenseConceptMode
+import com.teco.ventago.features.expenses.domain.expensePaymentDateValue
 import com.teco.ventago.features.expenses.domain.ExpensesSelectionStore
 import com.teco.ventago.features.expenses.domain.ExpensesService
 import com.teco.ventago.features.expenses.domain.buildExpenseCreatePayload
@@ -32,6 +33,9 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs
 
 class NewExpenseViewModel(
@@ -643,7 +647,9 @@ class NewExpenseViewModel(
                         paymentDate = if (p.paymentMethod == "credit") {
                             null
                         } else {
-                            p.paymentDate.takeIf { it.isNotBlank() }?.let { "${it}T00:00:00-05:00" }
+                            expensePaymentDateValue(state.emissionDate, todayIso(), p.paymentDate)
+                                .takeIf { it.isNotBlank() }
+                                ?.let { "${it}T00:00:00-05:00" }
                         },
                         dueDate = if (p.paymentMethod == "credit") {
                             p.dueDate.takeIf { it.isNotBlank() }?.let { "${it}T23:59:59-05:00" }
@@ -785,7 +791,9 @@ class NewExpenseViewModel(
                     if (payment.dueDate.isBlank()) {
                         return "La fecha de vencimiento es requerida para el $label (crédito)"
                     }
-                } else if (payment.paymentDate.isBlank()) {
+                } else if (
+                    expensePaymentDateValue(state.emissionDate, todayIso(), payment.paymentDate).isBlank()
+                ) {
                     return "La fecha de pago es requerida para el $label"
                 }
             }
@@ -808,6 +816,9 @@ class NewExpenseViewModel(
     private fun hasAnySelectedConcept(state: NewExpenseState): Boolean {
         return state.defaultExpenseAccountId != null || state.items.any { it.expenseAccountId != null }
     }
+
+    private fun todayIso(): String =
+        Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
 
     private fun parseDecimal(value: String): Double? {
         val normalized = value.trim().replace(",", ".")

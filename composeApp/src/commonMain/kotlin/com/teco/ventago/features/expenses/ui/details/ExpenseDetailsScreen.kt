@@ -93,6 +93,7 @@ import com.teco.ventago.design_system.theme.cardContainerColor
 import com.teco.ventago.design_system.theme.labelSmall
 import com.teco.ventago.design_system.theme.titleMediumBold
 import com.teco.ventago.features.expenses.domain.ExpensesSelectionStore
+import com.teco.ventago.features.expenses.domain.expensePaymentDateValue
 import com.teco.ventago.features.expenses.domain.buildExpenseConceptLabel
 import com.teco.ventago.features.expenses.domain.remainingToRegister
 import com.teco.ventago.features.expenses.domain.models.Expense
@@ -340,6 +341,7 @@ fun ExpenseDetailsScreen(
                     excludePaymentId = uiState.editingPayment?.id
                 ),
                 hasExpensesQr = uiState.hasExpensesQr,
+                emissionDateIso = expense.emissionDate.orEmpty(),
                 onSubmit = { method, amount, reference, notes, paymentDate, dueDate, proofFileUrl, proofFile ->
                     submitPayment(
                         viewModel,
@@ -1448,6 +1450,7 @@ private fun PaymentRegistrationSheet(
     editingPayment: ExpensePayment? = null,
     pendingLimit: Double = 0.0,
     hasExpensesQr: Boolean = false,
+    emissionDateIso: String = "",
     onSubmit: (
         method: String,
         amount: Double,
@@ -1493,8 +1496,11 @@ private fun PaymentRegistrationSheet(
     var notes by remember { mutableStateOf(editingPayment?.notes ?: "") }
     var paymentDate by remember {
         mutableStateOf(
-            editingPayment?.paymentDate?.take(10)
-                ?: if (isMarkAsPaidMode) todayIso else todayIso
+            when {
+                isMarkAsPaidMode || isEditMode ->
+                    editingPayment?.paymentDate?.take(10)?.takeIf { it.length == 10 } ?: todayIso
+                else -> expensePaymentDateValue(emissionDateIso, todayIso)
+            }
         )
     }
     var dueDate by remember {
