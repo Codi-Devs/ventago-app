@@ -31,7 +31,7 @@ internal fun BankPaymentFields(
                 modifier = Modifier.fillMaxWidth(),
                 label = if (kind == "credit_card") "Tarjeta (opcional)" else "Cuenta bancaria (opcional)",
                 items = choices,
-                selectedIndex = choices.indexOfFirst { it?.id == hint.accountId },
+                selectedIndex = bankAccountIndex(choices, hint.accountId),
                 onItemSelected = { _, account -> onChange(hint.copy(accountId = account?.id)) },
                 selectedItemToString = { it?.label ?: "Sin asignar" }
             )
@@ -44,3 +44,6 @@ internal fun BankPaymentFields(
         )
     }
 }
+
+internal fun bankAccountIndex(choices: List<BankAccount?>, id: Long?): Int =
+    choices.indexOfFirst { it?.id == id }.coerceAtLeast(0)

@@ -21,6 +21,14 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class BankPaymentsTest {
+    @Test
+    fun missingBankAccountFallsBackToUnassigned() {
+        val choices = listOf(null, account)
+        assertEquals(0, bankAccountIndex(choices, 99))
+        assertEquals(0, bankAccountIndex(choices, null))
+        assertEquals(1, bankAccountIndex(choices, account.id))
+    }
+
     private val wire = Json { encodeDefaults = true }
     private val account = BankAccount(8, "Caja", "savings", "1234", "banco_general", "USD", true)
 
