@@ -1,5 +1,7 @@
 package com.teco.ventago.features.expenses.ui.create
 
+import com.teco.ventago.features.bank.BankHint
+
 import com.teco.ventago.design_system.organism.LoadingBottomSheetState
 import com.teco.ventago.features.expenses.domain.models.ExpenseAccount
 import com.teco.ventago.features.expenses.domain.models.Expense
@@ -82,7 +84,8 @@ data class EditableInitialPayment(
     val amount: String = "",
     val paymentDate: String = "",
     val dueDate: String = "",
-    val proofFileName: String? = null
+    val proofFileName: String? = null,
+    val bankHint: BankHint = BankHint()
 )
 
 data class EditableExpenseItem(

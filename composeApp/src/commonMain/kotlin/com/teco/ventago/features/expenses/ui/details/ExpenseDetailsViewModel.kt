@@ -1,5 +1,7 @@
 package com.teco.ventago.features.expenses.ui.details
 
+import com.teco.ventago.features.bank.BankHint
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.teco.ventago.core.PdfSharer
@@ -125,7 +127,8 @@ class ExpenseDetailsViewModel(
         paymentDate: String?,
         dueDate: String?,
         proofFileUrl: String? = null,
-        proofFile: ExpenseProofFile? = null
+        proofFile: ExpenseProofFile? = null,
+        bankHint: BankHint? = null
     ) {
         if (!canUpdateAction()) return
         val expenseId = _uiState.value.expense?.id ?: return
@@ -136,6 +139,7 @@ class ExpenseDetailsViewModel(
                     paymentMethod = paymentMethod,
                     amountPaid = amountPaid,
                     reference = reference,
+                    bankHint = bankHint,
                     notes = notes,
                     paymentDate = paymentDate,
                     dueDate = dueDate,
@@ -241,7 +245,8 @@ class ExpenseDetailsViewModel(
         dueDate: String?,
         paymentStatus: String? = null,
         proofFileUrl: String? = null,
-        proofFile: ExpenseProofFile? = null
+        proofFile: ExpenseProofFile? = null,
+        bankHint: BankHint? = null
     ) {
         if (!canUpdateAction()) return
         val expenseId = _uiState.value.expense?.id ?: return
@@ -252,6 +257,7 @@ class ExpenseDetailsViewModel(
                     paymentMethod = paymentMethod,
                     amountPaid = amountPaid,
                     reference = reference,
+                    bankHint = bankHint,
                     notes = notes,
                     paymentDate = paymentDate,
                     dueDate = dueDate,
@@ -504,7 +510,8 @@ class ExpenseDetailsViewModel(
         paymentDate: String?,
         dueDate: String?,
         paymentStatus: String? = null,
-        proofFileUrl: String?
+        proofFileUrl: String?,
+        bankHint: BankHint?
     ): PaymentRequestResult {
         val normalizedPaymentDate = normalizeDateForApi(paymentDate)
         if (paymentDate != null && normalizedPaymentDate == null) {
@@ -520,6 +527,8 @@ class ExpenseDetailsViewModel(
                 paymentMethod = paymentMethod,
                 amountPaid = amountPaid,
                 reference = reference.ifBlank { null },
+                bankAccountId = bankHint?.accountId,
+                bankReference = bankHint?.reference,
                 notes = notes.ifBlank { null },
                 paymentDate = normalizedPaymentDate?.let { "${it}T00:00:00-05:00" },
                 dueDate = normalizedDueDate?.let { "${it}T23:59:59-05:00" },
@@ -654,6 +663,8 @@ class ExpenseDetailsViewModel(
             paymentStatus = backend?.paymentStatus ?: request.paymentStatus ?: fallback?.paymentStatus,
             amountPaid = backend?.amountPaid ?: request.amountPaid,
             reference = backend?.reference ?: request.reference ?: fallback?.reference,
+            bankAccountId = (backend?.bankAccountId ?: request.bankAccountId ?: fallback?.bankAccountId)?.takeIf { it > 0 },
+            bankReference = (backend?.bankReference ?: request.bankReference ?: fallback?.bankReference)?.ifBlank { null },
             proofFileUrl = backend?.proofFileUrl ?: request.proofFileUrl ?: fallback?.proofFileUrl,
             proofFileName = backend?.proofFileName ?: fallback?.proofFileName,
             notes = backend?.notes ?: request.notes ?: fallback?.notes,

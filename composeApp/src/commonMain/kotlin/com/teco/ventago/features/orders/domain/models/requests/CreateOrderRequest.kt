@@ -1,5 +1,8 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package com.teco.ventago.features.orders.domain.models.requests
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -202,7 +205,9 @@ data class CreateOrderPayment(
     val type: Int,
     val description: String? = null,
     val amount: String,
-    @SerialName("due_date") val dueDate: String? = null // ISO string
+    @SerialName("due_date") val dueDate: String? = null, // ISO string
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("bank_account_id") val bankAccountId: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("bank_reference") val bankReference: String? = null
 )
 
 // ================= References / Retentions / OrderRef =================

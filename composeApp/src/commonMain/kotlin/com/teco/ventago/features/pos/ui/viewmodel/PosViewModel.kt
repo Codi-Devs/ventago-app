@@ -1,5 +1,7 @@
 package com.teco.ventago.features.pos.ui.viewmodel
 
+import com.teco.ventago.features.bank.BankHint
+
 import com.teco.ventago.features.customers.domain.models.FiscalCountryValidation
 import androidx.lifecycle.viewModelScope
 import com.teco.ventago.core.BaseViewModel
@@ -1213,6 +1215,7 @@ class PosViewModel(
                 tipAmount = 0L,
                 tipIsPercentage = true,
                 charged = mapOf(),
+                bankHints = emptyMap(),
                 freeTrialAvailable = false,
                 customer = null,
                 selectedCustomerFeCustomerType = null,
@@ -1486,6 +1489,7 @@ class PosViewModel(
                 tipAmount = 0L,
                 tipIsPercentage = true,
                 charged = emptyMap(),
+                bankHints = emptyMap(),
                 otherPaymentDescription = "",
                 wantPaymentLink = false,
                 installments = emptyList(),
@@ -2365,6 +2369,8 @@ class PosViewModel(
                 payments.add(
                     CreateOrderPayment(
                         type = key,
+                        bankAccountId = state.bankHints[key]?.accountId,
+                        bankReference = state.bankHints[key]?.normalizedReference,
                         description = description,
                         amount = value.toDecimalString(),
                         dueDate = null
@@ -2689,6 +2695,7 @@ class PosViewModel(
                 pendingPaymentChangeExitAction = null,
                 paymentFlowMode = PaymentFlowMode.MANUAL_OR_INSTALLMENTS,
                 charged = emptyMap(),
+                bankHints = emptyMap(),
                 installments = emptyList(),
                 otherPaymentDescription = "",
                 paymentLinkManualErrorMessage = null,
@@ -2730,6 +2737,7 @@ class PosViewModel(
                         paymentFlowMode = PaymentFlowMode.MANUAL_OR_INSTALLMENTS,
                         paymentLinkManualErrorMessage = null,
                         charged = emptyMap(),
+                        bankHints = emptyMap(),
                         installments = emptyList(),
                         otherPaymentDescription = "",
                         onsitePayment = null,
@@ -2782,6 +2790,7 @@ class PosViewModel(
                         paymentLinkManualPanelVisible = false,
                         paymentLinkManualErrorMessage = null,
                         charged = emptyMap(),
+                        bankHints = emptyMap(),
                         installments = emptyList(),
                         otherPaymentDescription = "",
                     )
@@ -3079,6 +3088,7 @@ class PosViewModel(
                         paymentLinkManualPanelVisible = true,
                         paymentLinkManualErrorMessage = null,
                         charged = emptyMap(),
+                        bankHints = emptyMap(),
                         otherPaymentDescription = "",
                         installments = emptyList(),
                     )
@@ -3120,6 +3130,7 @@ class PosViewModel(
                 OrderPaymentSubmission(
                     methodCode = methodCode,
                     amountCents = amountCents,
+                    bankHint = state.bankHints[methodCode],
                     paymentDateIso = currentPanamaDateTimeIsoWithOffset(),
                     otherDescription = if (methodCode == 99) otherDescription else null,
                 )
@@ -3307,6 +3318,7 @@ class PosViewModel(
                         OrderPaymentSubmission(
                             methodCode = methodCode,
                             amountCents = amountCents,
+                            bankHint = state.bankHints[methodCode],
                             paymentDateIso = paymentDate,
                             otherDescription = if (methodCode == 99) otherDescription else null,
                         )
@@ -5248,6 +5260,7 @@ class PosViewModel(
                     paymentFlowMode = mode,
                     showPaymentLinkNewBadge = false,
                     charged = emptyMap(),
+                    bankHints = emptyMap(),
                     installments = emptyList()
                 )
             } else {
@@ -5443,9 +5456,13 @@ class PosViewModel(
         99 to "Otro (especificar)"
     )
 
+    fun updateBankHint(code: Int, hint: BankHint) = updateState {
+        copy(bankHints = bankHints + (code to hint))
+    }
+
     fun toggleManualMethod(code: Int, enabled: Boolean) = updateState {
         if (!enabled) {
-            copy(charged = charged - code)
+            copy(charged = charged - code, bankHints = bankHints - code)
         } else {
             if (!charged.containsKey(code)) copy(charged = charged + (code to 0L)) else this
         }

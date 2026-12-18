@@ -1,5 +1,11 @@
 package com.teco.ventago.features.expenses.ui.create
 
+import com.teco.ventago.features.bank.BankHint
+import com.teco.ventago.features.bank.BankAccount
+import com.teco.ventago.features.bank.bankAccounts
+import com.teco.ventago.features.bank.BankPaymentFields
+import com.teco.ventago.features.bank.expenseKind
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -418,11 +424,13 @@ fun NewExpenseScreen(
                 }
 
                 if (uiState.includePayment) {
+                    val accounts = bankAccounts()
                     uiState.initialPayments.forEachIndexed { index, payment ->
                         if (index > 0) {
                             Divider(modifier = Modifier.padding(vertical = 8.dp))
                         }
                         InitialPaymentEditor(
+                            accounts = accounts,
                             payment = payment,
                             index = index,
                             canRemove = uiState.initialPayments.size > 1,
@@ -932,6 +940,7 @@ private fun RequiredLabel(fieldName: String) {
 
 @Composable
 private fun InitialPaymentEditor(
+    accounts: List<BankAccount>,
     payment: EditableInitialPayment,
     index: Int,
     canRemove: Boolean,
@@ -973,12 +982,17 @@ private fun InitialPaymentEditor(
             items = allMethods,
             selectedIndex = selectedIndex,
             onItemSelected = { _, item ->
-                onUpdate(payment.copy(paymentMethod = item.value))
+                if (payment.paymentMethod != item.value) {
+                    onUpdate(payment.copy(paymentMethod = item.value, bankHint = BankHint()))
+                }
             },
             selectedItemToString = { it.label }
         )
 
         Spacer(modifier = Modifier.height(8.dp))
+        BankPaymentFields(accounts, expenseKind(payment.paymentMethod), payment.bankHint) {
+            onUpdate(payment.copy(bankHint = it))
+        }
         DMOutlinedTextField(
             text = payment.amount,
             label = "Monto del pago",

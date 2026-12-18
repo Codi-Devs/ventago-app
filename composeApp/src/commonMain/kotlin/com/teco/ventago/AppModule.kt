@@ -1,5 +1,9 @@
 package com.teco.ventago
 
+import com.teco.ventago.features.bank.BankAccountsService
+import com.teco.ventago.features.bank.BankAccountsProvider
+import com.teco.ventago.features.bank.BankAccountsRepository
+
 import com.teco.ventago.core.SnackbarService
 import com.teco.ventago.core.beta.BetaProvider
 import com.teco.ventago.core.beta.BetaRepository
@@ -862,6 +866,14 @@ internal fun appModule() = module {
             store = get(),
             json = json,
             appScope = get(named("AppScope")),
+        )
+    }
+
+    single {
+        BankAccountsService(
+            beta = get(),
+            business = get(),
+            repository = BankAccountsRepository(BankAccountsProvider(get(), get()), json, get())
         )
     }
 

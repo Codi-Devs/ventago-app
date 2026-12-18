@@ -1,7 +1,10 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package com.teco.ventago.features.orders.domain.models.requests
 
 import com.teco.ventago.features.invoicing.domain.models.InvoiceStatus
 import com.teco.ventago.features.printers.domain.model.TicketDocumentPayload
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -25,7 +28,9 @@ data class ManualPaymentItemRequest(
     @SerialName("payment_date") val paymentDate: String,
     @SerialName("due_date") val dueDate: String? = null,
     @SerialName("description") val description: String? = null,
-    @SerialName("applications") val applications: List<PaymentApplicationRequest>? = null
+    @SerialName("applications") val applications: List<PaymentApplicationRequest>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("bank_account_id") val bankAccountId: Long? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("bank_reference") val bankReference: String? = null
 )
 
 @Serializable

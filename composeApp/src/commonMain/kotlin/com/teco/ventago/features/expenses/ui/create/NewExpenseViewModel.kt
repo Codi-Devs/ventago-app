@@ -644,6 +644,8 @@ class NewExpenseViewModel(
                     InitialExpensePaymentRequest(
                         paymentMethod = p.paymentMethod,
                         amountPaid = payAmount,
+                        bankAccountId = p.bankHint.accountId,
+                        bankReference = p.bankHint.normalizedReference,
                         paymentDate = if (p.paymentMethod == "credit") {
                             null
                         } else {

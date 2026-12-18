@@ -7113,3 +7113,10 @@ Verificación: 29 pruebas Android host aprobadas (16 clientes, 5 POS, 4 país fi
 - [x] Probar fallo → reintento → éxito, respuesta obsoleta y modos de creación.
 
 Verificación de revisión: baseline 9 pruebas aprobadas; final 28 pruebas Android host y compilación aprobadas, sin fallos; diff-check aprobado. Hidratación fallida muestra reintento explícito, las respuestas obsoletas no cambian cliente y el ciclo no pierde selección/presets. País fiscal se verifica al emitir en createOrder y createOrderRequest, mientras navegación, borradores e internos permiten datos pendientes. Contrato API sin cambios; sin dispositivo ni release.
+
+## Conciliación bancaria en pagos móviles
+- [x] Verificar acceso y cuentas activas.
+- [x] Conectar POS, cobros y gastos, incluida edición.
+- [x] Probar contratos opcionales y compilar Android.
+
+Revisión. Compilación Android y 72 pruebas de pagos y órdenes aprobadas. La prueba de skip_invoicing ahora verifica el booleano JSON y la omisión de campos bancarios en efectivo. Sin validación visual en dispositivo ni compilación de iOS.

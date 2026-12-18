@@ -1,5 +1,10 @@
 package com.teco.ventago.features.expenses.ui.details
 
+import com.teco.ventago.features.bank.BankHint
+import com.teco.ventago.features.bank.bankAccounts
+import com.teco.ventago.features.bank.BankPaymentFields
+import com.teco.ventago.features.bank.expenseKind
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -342,7 +347,7 @@ fun ExpenseDetailsScreen(
                 ),
                 hasExpensesQr = uiState.hasExpensesQr,
                 emissionDateIso = expense.emissionDate.orEmpty(),
-                onSubmit = { method, amount, reference, notes, paymentDate, dueDate, proofFileUrl, proofFile ->
+                onSubmit = { method, amount, reference, notes, paymentDate, dueDate, proofFileUrl, proofFile, bankHint ->
                     submitPayment(
                         viewModel,
                         uiState.editingPayment,
@@ -354,7 +359,8 @@ fun ExpenseDetailsScreen(
                         paymentDate,
                         dueDate,
                         proofFileUrl,
-                        proofFile
+                        proofFile,
+                        bankHint
                     )
                 },
                 onDismiss = {
@@ -512,14 +518,16 @@ private fun submitPayment(
     paymentDate: String?,
     dueDate: String?,
     proofFileUrl: String? = null,
-    proofFile: ExpenseProofFile? = null
+    proofFile: ExpenseProofFile? = null,
+    bankHint: BankHint? = null
 ) {
     val editId = editingPayment?.id
     if (mode == PaymentSheetMode.REGISTER || editId == null) {
-        viewModel.createPayment(method, amount, reference, notes, paymentDate, dueDate, proofFileUrl, proofFile)
+        viewModel.createPayment(method, amount, reference, notes, paymentDate, dueDate, proofFileUrl, proofFile, bankHint)
     } else {
         viewModel.updatePayment(
             paymentId = editId,
+            bankHint = bankHint,
             paymentMethod = method,
             amountPaid = amount,
             reference = reference,
@@ -1459,7 +1467,8 @@ private fun PaymentRegistrationSheet(
         paymentDate: String?,
         dueDate: String?,
         proofFileUrl: String?,
-        proofFile: ExpenseProofFile?
+        proofFile: ExpenseProofFile?,
+        bankHint: BankHint?
     ) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1492,6 +1501,9 @@ private fun PaymentRegistrationSheet(
                 ?: amountToRawCents(pendingLimit)
         )
     }
+    val accounts = bankAccounts()
+    val originalHint = BankHint(editingPayment?.bankAccountId, editingPayment?.bankReference.orEmpty())
+    var bankHint by remember(editingPayment?.id) { mutableStateOf(originalHint) }
     var reference by remember { mutableStateOf(editingPayment?.reference ?: "") }
     var notes by remember { mutableStateOf(editingPayment?.notes ?: "") }
     var paymentDate by remember {
@@ -1535,6 +1547,7 @@ private fun PaymentRegistrationSheet(
             items = allMethods,
             selectedIndex = selectedMethodIndex,
             onItemSelected = { index, _ ->
+                if (index != selectedMethodIndex) bankHint = BankHint()
                 selectedMethodIndex = index
             },
             selectedItemToString = { it.label }
@@ -1552,6 +1565,7 @@ private fun PaymentRegistrationSheet(
             }
         )
 
+        BankPaymentFields(accounts, expenseKind(selectedMethod.value), bankHint) { bankHint = it }
         DMOutlinedTextField(
             text = reference,
             label = "Referencia (opcional)",
@@ -1665,7 +1679,13 @@ private fun PaymentRegistrationSheet(
                         if (selectedMethod == PaymentMethod.CREDIT && !isMarkAsPaidMode) null else paymentDate.ifBlank { null },
                         if (selectedMethod == PaymentMethod.CREDIT && !isMarkAsPaidMode) dueDate.ifBlank { null } else null,
                         proofFileUrl,
-                        proofFile
+                        proofFile,
+                        when {
+                            accounts.isEmpty() -> null
+                            isEditMode -> bankHint.changeFrom(originalHint)
+                            else -> bankHint.copy(reference = bankHint.reference.trim())
+                                .takeIf { it.accountId != null || it.reference.isNotEmpty() }
+                        }
                     )
                 },
                 enabled = !isSubmitting && rawCentsToAmountDouble(amount) > 0.0,

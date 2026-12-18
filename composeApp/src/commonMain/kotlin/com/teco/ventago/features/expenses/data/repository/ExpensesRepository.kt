@@ -511,6 +511,8 @@ class ExpensesRepository(
             paymentStatus = dataObj.stringValue("payment_status"),
             amountPaid = dataObj.doubleValue("amount_paid"),
             reference = dataObj.stringValue("reference"),
+            bankAccountId = dataObj.longValue("bank_account_id"),
+            bankReference = dataObj.stringValue("bank_reference"),
             proofFileUrl = dataObj.stringValue("proof_file_url"),
             proofFileName = dataObj.stringValue("proof_file_name"),
             notes = dataObj.stringValue("notes"),

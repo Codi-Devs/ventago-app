@@ -1,5 +1,7 @@
 package com.teco.ventago.features.orders.ui.order_details.viewModel
 
+import com.teco.ventago.features.bank.BankHint
+
 import com.teco.ventago.core.LoadableState
 import com.teco.ventago.design_system.organism.LoadingBottomSheetState
 import com.teco.ventago.features.branches.domain.model.Branch
@@ -93,7 +95,8 @@ data class RegisterPaymentRowState(
     val paymentMethodCode: Int = ManualPaymentMethodOption.CASH.id,
     val amountInput: String = "",
     val paymentDateIso: String = "",
-    val applications: List<RegisterPaymentApplicationState> = emptyList()
+    val applications: List<RegisterPaymentApplicationState> = emptyList(),
+    val bankHint: BankHint = BankHint()
 )
 
 data class RegisterPaymentState(
@@ -229,6 +232,7 @@ data class ManualPaymentState(
 
     // selected methods with amounts in cents (e.g., 2->1500)
     val charged: Map<Int, Long> = emptyMap(),
+    val bankHints: Map<Int, BankHint> = emptyMap(),
 
     // required if OTHER is selected
     val otherPaymentDescription: String = "",
