@@ -262,3 +262,5 @@
 
 - Una dependencia fiscal que bloquea emisión necesita estados de carga, fallo accionable y reintento; ignorar fallos deja al usuario esperando indefinidamente. No aplicar respuestas a otra selección.
 - Vincular la validación fiscal al modo real de envío tanto en ViewModel como en el builder. La navegación, los borradores y los documentos internos deben seguir disponibles mientras se corrigen datos fiscales.
+
+- En el registro push, mantener una sola escritura en curso por dispositivo hasta completar los reintentos. Solo confirmar la caché si se guardaron metadatos en la sesión vigente.

@@ -3,9 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>794972415695-vrk8d8pj9u8mmale6b3j0df8724mc446.apps.googleusercontent.com</string>
+	<string>794972415695-t1beh92bq6p6bh3vob7fpq81t6eeureb.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.794972415695-vrk8d8pj9u8mmale6b3j0df8724mc446</string>
+	<string>com.googleusercontent.apps.794972415695-t1beh92bq6p6bh3vob7fpq81t6eeureb</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>794972415695-7idh181bd5av1aem1df2sb4rrehkoh07.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
 	<string>AIzaSyD4tWoN7Lzs9y7T1GlIGv7kiJvAfuxc6NA</string>
 	<key>GCM_SENDER_ID</key>
@@ -13,7 +15,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.teco.ventago.VentaGo</string>
+	<string>com.tecodigi.ventago.app</string>
 	<key>PROJECT_ID</key>
 	<string>ventago-25d2c</string>
 	<key>STORAGE_BUCKET</key>
@@ -29,6 +31,8 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:794972415695:ios:29d367046f674a4b6739ba</string>
+	<string>1:794972415695:ios:54497fcbf9e637936739ba</string>
+	<key>DATABASE_URL</key>
+	<string>https://ventago-25d2c-default-rtdb.firebaseio.com</string>
 </dict>
 </plist>
