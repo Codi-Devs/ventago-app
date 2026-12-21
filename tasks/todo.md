@@ -7127,3 +7127,10 @@ Revisión. Compilación Android y 72 pruebas de pagos y órdenes aprobadas. La p
 - [x] Probar actualizaciones, permisos y compatibilidad con la limpieza transaccional en Functions.
 
 Verificación local: compilación Public y POS Debug, dos pruebas de PushRegistration, compilación iOS simulador y validación del plist empaquetado. Pendientes la firma de producción con `python3 fastlane/check_push_config.py --app <app_exportada>`, los permisos reales de Firestore y la entrega por TestFlight.
+
+### Revisión de concurrencia del registro push
+- [x] Separar el intento activo del último confirmado e invalidar observaciones al cambiar de sesión.
+- [x] Serializar la transacción y sus reintentos, conservando el estado de permisos más reciente.
+- [x] Cubrir cierre de sesión, callbacks desordenados y cambios de permisos en pruebas compartidas y compilar ambas plataformas.
+
+Verificación de revisión. Compilaron Public y POS Debug y el simulador iOS arm64. Pasaron las seis pruebas compartidas de PushWriteQueue y la prueba de metadatos de Android en el host. Solo se inicia la pausa de seis horas tras confirmar metadatos de la sesión vigente. La escritura de solo tokens sigue disponible para reglas antiguas. La entrega en dispositivo sigue pendiente.

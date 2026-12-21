@@ -23,7 +23,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         Messaging.messaging().delegate = self
 
         authStateHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
-            guard let self = self, let token = self.latestFcmToken, user != nil else { return }
+            guard let self else { return }
+            self.registration.sessionChanged()
+            guard let token = self.latestFcmToken, user != nil else { return }
             self.registration.refresh(token: token)
         }
 
@@ -51,8 +53,10 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
 
     func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
         guard let fcmToken else { return }
-        latestFcmToken = fcmToken
-        registration.refresh(token: fcmToken)
+        DispatchQueue.main.async {
+            self.latestFcmToken = fcmToken
+            self.registration.refresh(token: fcmToken)
+        }
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter,

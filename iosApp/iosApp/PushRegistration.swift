@@ -1,52 +1,51 @@
+import ComposeApp
 import CryptoKit
 import FirebaseAuth
 import FirebaseFirestore
 import Foundation
 import UserNotifications
 
-/// Coalesces auth, foreground and token callbacks. Only the main queue mutates this state.
+/// The queue is only accessed on the main thread, outside Firestore transactions.
 final class PushRegistration {
-    private struct Registration: Equatable {
-        let uid: String
-        let key: String
-        let enabled: Bool
-    }
+    private let queue = PushWriteQueue()
+    private var nowMillis: Int64 { Int64(ProcessInfo.processInfo.systemUptime * 1000) }
 
-    private var last: Registration?
-    private var lastWrite: TimeInterval = 0
+    func sessionChanged() {
+        queue.sessionChanged()
+    }
 
     func refresh(token: String) {
         guard !token.isEmpty, let uid = Auth.auth().currentUser?.uid else { return }
+        let sequence = queue.beginObservation()
         UNUserNotificationCenter.current().getNotificationSettings { settings in
             let enabled = [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus)
             DispatchQueue.main.async {
-                self.register(token: token, uid: uid, enabled: enabled)
+                guard Auth.auth().currentUser?.uid == uid else { return }
+                if let write = self.queue.offer(sequence: sequence, uid: uid, token: token,
+                                                enabled: enabled, nowMillis: self.nowMillis) {
+                    self.register(write)
+                }
             }
         }
     }
 
-    private func register(token: String, uid: String, enabled: Bool) {
-        guard Auth.auth().currentUser?.uid == uid else { return }
+    private func register(_ write: PushWrite) {
+        let uid = write.uid
+        let token = write.token
         let key = SHA256.hash(data: Data(token.utf8)).map { String(format: "%02x", $0) }.joined()
-        let current = Registration(uid: uid, key: key, enabled: enabled)
-        let now = ProcessInfo.processInfo.systemUptime
-        if last == current && now - lastWrite < 6 * 60 * 60 { return }
-        last = current
-        lastWrite = now
-
         let db = Firestore.firestore()
         let ref = db.collection("device_tokens").document(uid)
         let registration = FieldValue.arrayUnion([token])
         let activity: [String: Any] = [
             "platform": "ios",
             "appVersion": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
-            "notificationsEnabled": enabled,
+            "notificationsEnabled": write.enabled,
             "lastSeenAt": FieldValue.serverTimestamp()
         ]
         db.runTransaction({ transaction, errorPointer -> Any? in
             do {
                 let document = try transaction.getDocument(ref)
-                guard Auth.auth().currentUser?.uid == uid else { return nil }
+                guard Auth.auth().currentUser?.uid == uid else { return false }
                 var metadata = activity
                 if !(document.get("tokenMetadata.\(key).createdAt") is Timestamp) {
                     metadata["createdAt"] = FieldValue.serverTimestamp()
@@ -55,26 +54,40 @@ final class PushRegistration {
                     "tokens": registration,
                     "tokenMetadata": [key: metadata]
                 ], forDocument: ref, merge: true)
+                return true
             } catch {
                 errorPointer?.pointee = error as NSError
+                return nil
             }
-            return nil
-        }) { _, error in
-            guard error != nil else { return }
+        }) { result, error in
             DispatchQueue.main.async {
-                if self.last == current { self.last = nil }
-                // Retain the offline registration path when the server read is unavailable.
-                if Auth.auth().currentUser?.uid == uid {
-                    ref.setData([
-                        "tokens": registration,
-                        "tokenMetadata": [key: activity]
-                    ], merge: true) { error in
-                        if error != nil, Auth.auth().currentUser?.uid == uid {
-                            ref.setData(["tokens": registration], merge: true)
+                if error == nil || !self.canWrite(write) {
+                    self.finish(write, saved: error == nil && result as? Bool == true)
+                    return
+                }
+                // Server reads can fail. Keep the slot through both merge attempts.
+                ref.setData(["tokens": registration, "tokenMetadata": [key: activity]], merge: true) { error in
+                    DispatchQueue.main.async {
+                        if error == nil || !self.canWrite(write) {
+                            self.finish(write, saved: error == nil)
+                            return
+                        }
+                        ref.setData(["tokens": registration], merge: true) { _ in
+                            DispatchQueue.main.async { self.finish(write, saved: false) }
                         }
                     }
                 }
             }
+        }
+    }
+
+    private func canWrite(_ write: PushWrite) -> Bool {
+        queue.isCurrent(write: write) && Auth.auth().currentUser?.uid == write.uid
+    }
+
+    private func finish(_ write: PushWrite, saved: Bool) {
+        if let next = queue.finish(write: write, metadataSaved: saved && canWrite(write), nowMillis: nowMillis) {
+            register(next)
         }
     }
 }
