@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.libraries.places.widget.Autocomplete
 import com.teco.ventago.core.deeplink.ExternalUriHandler
+import com.teco.ventago.core.firebase.getToken
 import com.teco.ventago.features.appentry.AppEntry
 import com.teco.ventago.features.business.domain.model.BusinessAddress
 import com.teco.ventago.utils.AutocompleteLauncher
@@ -29,13 +30,7 @@ class MainActivity : ComponentActivity(), NotificationPermissionRequester {
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { isGranted: Boolean ->
-        if (isGranted) {
-            // FCM SDK (and your app) can post notifications.
-        } else {
-            // TODO: Inform user that that your app will not show notifications.
-        }
-    }
+    ) { getToken() }
 
     // Register in a stable order on every recreation, before the activity starts.
     private val autocompleteLauncher = registerForActivityResult(
@@ -57,6 +52,11 @@ class MainActivity : ComponentActivity(), NotificationPermissionRequester {
             null
         }
         AutocompleteLauncher.complete(address)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        getToken()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

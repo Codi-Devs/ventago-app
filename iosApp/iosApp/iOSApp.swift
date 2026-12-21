@@ -1,7 +1,6 @@
 import SwiftUI
 import Firebase
 import FirebaseAuth
-import FirebaseFirestore
 import FirebaseMessaging
 import FirebaseRemoteConfig
 import UIKit
@@ -9,6 +8,7 @@ import UserNotifications
 import ComposeApp
 
 class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate, MessagingDelegate {
+    private let registration = PushRegistration()
     private var latestFcmToken: String?
     private var authStateHandle: AuthStateDidChangeListenerHandle?
 
@@ -24,8 +24,13 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
 
         authStateHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
             guard let self = self, let token = self.latestFcmToken, user != nil else { return }
-            self.saveTokenToFirestore(token: token)
+            self.registration.refresh(token: token)
         }
+
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(refreshRegistration),
+            name: UIApplication.didBecomeActiveNotification, object: nil
+        )
 
         // If the app was launched by a Universal Link, iOS *may* include it here.
         // (Not always; the more reliable path is `application(:continue:)` below.)
@@ -47,7 +52,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
         guard let fcmToken else { return }
         latestFcmToken = fcmToken
-        saveTokenToFirestore(token: fcmToken)
+        registration.refresh(token: fcmToken)
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter,
@@ -75,10 +80,10 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         return true
     }
 
-    private func saveTokenToFirestore(token: String) {
-        guard let uid = Auth.auth().currentUser?.uid else { return }
-        let reference = Firestore.firestore().collection("device_tokens").document(uid)
-        reference.setData(["tokens": FieldValue.arrayUnion([token])], merge: true)
+    @objc private func refreshRegistration() {
+        if let token = latestFcmToken {
+            registration.refresh(token: token)
+        }
     }
 }
 

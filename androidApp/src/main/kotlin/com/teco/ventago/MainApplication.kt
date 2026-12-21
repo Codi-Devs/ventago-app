@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.appcompat.app.AppCompatDelegate
 import com.google.firebase.FirebaseApp
 import com.imagekit.android.ImageKit
+import com.teco.ventago.core.firebase.observePushLogin
 import com.imagekit.android.entity.TransformationPosition
 import com.teco.ventago.utils.ensurePlacesInitialized
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +27,7 @@ class MainApplication: Application() {
         super.onCreate()
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         FirebaseApp.initializeApp(this@MainApplication)
+        observePushLogin()
         ensurePlacesInitialized(this)
         initKoinAndroid(
             AndroidLogger(),
