@@ -78,6 +78,8 @@ import com.teco.ventago.features.pos.domain.resolveCartAdditionalInfo
 import com.teco.ventago.features.printers.domain.PrinterService
 import com.teco.ventago.features.printers.domain.model.PrintContext
 import com.teco.ventago.features.printers.domain.model.TicketDocumentPayload
+import com.teco.ventago.features.printers.domain.model.TicketUnavailableException
+import com.teco.ventago.features.printers.domain.resolveSaleTicket
 import com.teco.ventago.features.pos.domain.fiscalReferenceIssueDatetime
 import com.teco.ventago.features.pos.domain.models.CartLine
 import com.teco.ventago.features.pos.domain.models.Discount
@@ -1332,7 +1334,6 @@ class PosViewModel(
                 yappyOnsiteInvoiceProcessingTimedOut = false,
                 yappyOnsitePrintAttemptedTransactionId = null,
                 yappyOnsiteExitCancelDialogVisible = false,
-                successReprintInFlight = false,
                 orderNumber = "",
                 postCreateInvoiceWarning = com.teco.ventago.features.invoicing.domain.PostCreateInvoiceWarningState(),
                 orderCreationFailed = false,
@@ -1516,7 +1517,6 @@ class PosViewModel(
                 yappyOnsiteInvoiceProcessingTimedOut = false,
                 yappyOnsitePrintAttemptedTransactionId = null,
                 yappyOnsiteExitCancelDialogVisible = false,
-                successReprintInFlight = false,
                 orderNumber = "",
                 orderCreationFailed = false,
                 showOrderRestoreDialog = false,
@@ -1762,8 +1762,9 @@ class PosViewModel(
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 try {
-                    val request = createOrderRequest(effectiveCreatePaymentLink, saveAsDraft, effectiveCreateYappyOnsite)
-                  val response = posService.createOrder(business!!.businessId, request)
+                  val request = createOrderRequest(effectiveCreatePaymentLink, saveAsDraft, effectiveCreateYappyOnsite)
+                  val businessId = requireNotNull(business).businessId
+                  val response = posService.createOrder(businessId, request)
                   val hasValidOrderNumber = response.orderNumber.isNotBlank()
                   val invoiceStatusFromResponse = InvoiceStatus.fromId(response.invoiceStatus)
                   val postCreateInvoiceWarning = resolvePostCreateInvoiceWarning(
@@ -1801,7 +1802,6 @@ class PosViewModel(
                           yappyOnsiteInvoiceProcessingTimedOut = false,
                           yappyOnsitePrintAttemptedTransactionId = null,
                           yappyOnsiteExitCancelDialogVisible = false,
-                          successReprintInFlight = false,
                           orderNumber = response.orderNumber,
                           postCreateInvoiceWarning = postCreateInvoiceWarning,
                           orderCreationFailed = !hasValidOrderNumber
@@ -1809,47 +1809,15 @@ class PosViewModel(
                   }
 
                   if (hasValidOrderNumber && !effectiveCreatePaymentLink && !effectiveCreateYappyOnsite && !saveAsDraft) {
-                      val branchCode = request.branch.code
-                      val billingPoint = request.branch.billingPoint
-                      if (printerService.canPrintTicket(branchCode, billingPoint)) {
-                          val inlineTicket = response.invoiceFiles?.ticket
-                          val ticketPayload = if (saveAsNonFiscal) {
-                              if (inlineTicket != null && inlineTicket.hasIssuerPrintData()) {
-                                  inlineTicket
-                              } else {
-                                  runCatching {
-                                      printerService.fetchOrderTicketLayout(
-                                          orderId = response.id,
-                                          businessId = business!!.businessId
-                                      )
-                                  }.getOrNull() ?: inlineTicket
-                              }
-                          } else {
-                              inlineTicket
-                          }
-                          if (ticketPayload != null) {
-                              runCatching {
-                                  printerService.printTicketForThisDevice(
-                                      branchCode = branchCode,
-                                      billingPointCode = billingPoint,
-                                      ticketPayload = ticketPayload,
-                                      context = PrintContext(
-                                          source = "pos_order_create",
-                                          orderId = response.id
-                                      )
-                                  )
-                              }.onFailure {
-                                  loggerPrintFailure(response.orderNumber, it)
-                                  withContext(Dispatchers.Main) {
-                                      snackbarService.show("La venta se guardó, pero la impresión del ticket falló.")
-                                  }
-                              }
-                          } else {
-                              withContext(Dispatchers.Main) {
-                                  snackbarService.show("La venta se guardó, pero el ticket no estuvo disponible para imprimir.")
-                              }
-                          }
-                      }
+                      enqueuePosTicket(
+                          businessId = businessId,
+                          orderId = response.id,
+                          orderNumber = response.orderNumber,
+                          branch = request.branch.code,
+                          billingPoint = request.branch.billingPoint,
+                          inlineTicket = response.invoiceFiles?.ticket,
+                          nonFiscal = saveAsNonFiscal,
+                      )
                   }
 
                   if (hasValidOrderNumber && saveAsNonFiscal && effectiveCreatePaymentLink) {
@@ -3914,54 +3882,64 @@ class PosViewModel(
                 )
     }
 
+    val pendingTicketOrders = printerService.pendingTicketOrders
+
     fun reprintSuccessTicket() {
         val state = uiState.value
-        if (state.successReprintInFlight || !canReprintSuccessTicket(state)) return
-
-        val businessId = business?.businessId ?: return
+        if (!canReprintSuccessTicket(state)) return
         val orderId = state.createdOrderId ?: return
-        val orderNumber = state.orderNumber
-        val branchCode = state.branches.getOrNull(state.selectedBranchIndex)?.branchCode
-        val billingPoint = state.billingPoints.getOrNull(state.selectedBillingPointIndex)?.billingPoint
-        if (!printerService.canPrintTicket(branchCode, billingPoint)) {
-            viewModelScope.launch {
-                snackbarService.show("No hay impresora activa disponible para reimprimir este ticket.")
-            }
-            return
-        }
+        if (orderId in pendingTicketOrders.value) return
+        enqueuePosTicket(
+            businessId = business?.businessId ?: return,
+            orderId = orderId,
+            orderNumber = state.orderNumber,
+            branch = state.branches.getOrNull(state.selectedBranchIndex)?.branchCode,
+            billingPoint = state.billingPoints.getOrNull(state.selectedBillingPointIndex)?.billingPoint,
+            reprint = true,
+        )
+    }
 
-        showLoading()
-        updateState { copy(successReprintInFlight = true) }
-        viewModelScope.launch(Dispatchers.IO) {
-            runCatching {
-                val ticketPayload = printerService.fetchOrderTicketLayout(
-                    orderId = orderId,
-                    businessId = businessId
-                )
-                printerService.printTicketForThisDevice(
-                    branchCode = branchCode,
-                    billingPointCode = billingPoint,
-                    ticketPayload = ticketPayload,
-                    context = PrintContext(
-                        source = "pos_success_reprint",
-                        orderId = orderId
-                    )
-                )
-            }.onSuccess {
-                withContext(Dispatchers.Main) {
-                    hideLoading()
-                    updateState { copy(successReprintInFlight = false) }
-                    snackbarService.show("Ticket reenviado a la impresora correctamente.")
+    private fun enqueuePosTicket(
+        businessId: Int,
+        orderId: Int,
+        orderNumber: String,
+        branch: String?,
+        billingPoint: String?,
+        inlineTicket: TicketDocumentPayload? = null,
+        nonFiscal: Boolean = false,
+        reprint: Boolean = false,
+    ) {
+        // Hand off before success navigation. Neither the ticket nor its feedback needs the screen.
+        val printers = printerService
+        val notifications = snackbarService
+        val job = runCatching {
+            val source = if (reprint) "pos_success_reprint" else "pos_order_create"
+            printers.enqueueOrderTicket(orderId, branch, billingPoint, source) {
+                if (reprint) {
+                    printers.fetchOrderTicketLayout(orderId, businessId)
+                } else {
+                    resolveSaleTicket(inlineTicket, nonFiscal) {
+                        printers.fetchOrderTicketLayout(orderId, businessId)
+                    }
                 }
-            }.onFailure { error ->
-                loggerPrintFailure(orderNumber, error, "success_reprint")
-                withContext(Dispatchers.Main) {
-                    hideLoading()
-                    updateState { copy(successReprintInFlight = false) }
-                    val detail = error.message?.takeIf { it.isNotBlank() }
-                        ?: "Verifica la conexión de la impresora."
-                    snackbarService.show("La reimpresión falló. $detail")
+            }
+        }
+        if (!reprint && job.isSuccess && job.getOrNull() == null) return
+        appScope.launch(Dispatchers.Main) {
+            try {
+                val ticket = job.getOrThrow()
+                if (ticket == null) {
+                    notifications.show("No hay impresora activa disponible para reimprimir este ticket.")
+                    return@launch
                 }
+                ticket.await()
+                if (reprint) notifications.show("Ticket reenviado a la impresora correctamente.")
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: TicketUnavailableException) {
+                notifications.show("La venta $orderNumber se guardó, pero el ticket no está disponible.")
+            } catch (error: Exception) {
+                notifications.show("No se pudo imprimir el ticket de la venta $orderNumber. Puedes reimprimirlo desde la venta.")
             }
         }
     }

@@ -1770,6 +1770,10 @@ class OrdersDetailsViewModel(
     fun reprintTicket() {
         if (uiState.value.reprintInFlight) return
         val order = uiState.value.order ?: return
+        if (order.id in printerService.pendingTicketOrders.value) {
+            viewModelScope.launch { snackbarService.show("Este ticket ya está en la cola de impresión.") }
+            return
+        }
         val businessId = business?.businessId ?: order.businessId
         if (businessId <= 0) return
 

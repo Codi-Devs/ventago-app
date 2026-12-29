@@ -516,7 +516,6 @@ data class PosState(
     val yappyOnsiteInvoiceProcessingTimedOut: Boolean = false,
     val yappyOnsitePrintAttemptedTransactionId: String? = null,
     val yappyOnsiteExitCancelDialogVisible: Boolean = false,
-    val successReprintInFlight: Boolean = false,
     val showYappyOnsitePendingConflictDialog: Boolean = false,
     val yappyOnsitePendingConflict: YappyOnsitePendingTransactionDto? = null,
     val orderNumber: String = "",
