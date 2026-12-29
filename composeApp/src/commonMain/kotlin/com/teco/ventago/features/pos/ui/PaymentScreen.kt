@@ -66,6 +66,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
@@ -217,6 +218,11 @@ fun CreatingOrderContent() {
     }
 }
 
+@Composable
+internal fun rememberSelectedPaymentMode() = rememberSaveable {
+    mutableStateOf<PaymentFlowMode?>(null)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaymentScreenContent(
@@ -246,7 +252,7 @@ fun PaymentScreenContent(
     var showPaymentMethodsConfigDialog by remember { mutableStateOf(false) }
     var paymentConfigurationTarget by remember { mutableStateOf(PaymentConfigurationTarget.PaymentLinks) }
     var selectorHeightPx by remember { mutableStateOf(0) }
-    var selectedPaymentMode by remember { mutableStateOf<PaymentFlowMode?>(null) }
+    var selectedPaymentMode by rememberSelectedPaymentMode()
     val density = LocalDensity.current
 
     fun requestGovernmentWarningOrProceed(action: () -> Unit) {

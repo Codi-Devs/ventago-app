@@ -1,3 +1,11 @@
+# #519 · Conservar el método de pago al volver de la vista previa
+
+- [x] Identificar qué estado se pierde al salir de Forma de pago.
+- [x] Restaurar la elección en la misma entrada de navegación.
+- [x] Probar dos regresos con métodos distintos y una entrada nueva.
+
+Revisión · La prueba reprodujo el fallo con `remember`. Pasaron las 81 pruebas de POS y las 562 de Android Host. Pendiente validar en dispositivo.
+
 # PR #16 — correcciones de review
 
 - [x] Proteger limpieza local y emitir usuario null antes de operaciones que pueden fallar.
