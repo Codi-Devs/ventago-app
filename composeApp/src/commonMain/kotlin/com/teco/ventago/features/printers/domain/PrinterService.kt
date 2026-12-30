@@ -28,7 +28,9 @@ import com.teco.ventago.features.printers.domain.model.NARROW_PAPER_COLUMNS
 import com.teco.ventago.features.printers.domain.model.isNarrowPaperWidth
 import com.teco.ventago.features.printers.domain.model.toPaperColumns
 import com.teco.ventago.features.printers.domain.model.toTicketPaperProfile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,6 +61,7 @@ class PrinterService(
     private val refreshMutex = Mutex()
     private var currentBusinessId: Int? = null
     private val parser = TicketLayoutParser()
+    private val tickets = TicketPrintQueue(appScope, Dispatchers.IO)
 
     init {
         businessService.getBusiness().onEach { business ->
@@ -93,18 +96,50 @@ class PrinterService(
         deviceBluetooth.value = null
     }
 
-    fun canPrintTicket(branchCode: String?, billingPointCode: String?): Boolean {
-        val bluetoothActive = linkedBluetoothPrinter()?.isActive == true
-        val networkAvailable = !bluetoothActive &&
-            !branchCode.isNullOrBlank() &&
-            !billingPointCode.isNullOrBlank() &&
-            resolveActivePrinter(branchCode, billingPointCode) != null
-        return chooseTicketPrinter(
-            bluetoothActive = bluetoothActive,
-            branchCode = branchCode,
-            billingPointCode = billingPointCode,
-            networkPrinterAvailable = networkAvailable,
-        ) != TicketPrinterChoice.None
+    val pendingTicketOrders = tickets.pendingOrders
+
+    fun canPrintTicket(branchCode: String?, billingPointCode: String?): Boolean =
+        ticketSender(branchCode, billingPointCode) != null
+
+    // Capture the device now. A later sale can change both the active point and the paired printer.
+    private fun ticketSender(
+        branchCode: String?,
+        billingPointCode: String?,
+    ): (suspend (TicketDocumentPayload, PrintContext) -> PrintResult)? {
+        val bluetooth = linkedBluetoothPrinter()?.takeIf { it.isActive }
+        val printer = if (bluetooth == null && !branchCode.isNullOrBlank() && !billingPointCode.isNullOrBlank()) {
+            resolveActivePrinter(branchCode, billingPointCode)
+        } else null
+        return when (chooseTicketPrinter(bluetooth != null, branchCode, billingPointCode, printer != null)) {
+            TicketPrinterChoice.Bluetooth -> { payload, context ->
+                val device = requireNotNull(bluetooth)
+                printTicketOnBluetooth(payload, device.paperWidthMm, context, device.id)
+            }
+            TicketPrinterChoice.Network -> { payload, context ->
+                printTicketPayload(requireNotNull(printer), payload, context)
+            }
+            TicketPrinterChoice.None -> null
+        }
+    }
+
+    fun enqueueOrderTicket(
+        orderId: Int,
+        branchCode: String?,
+        billingPointCode: String?,
+        source: String,
+        loadTicket: suspend () -> TicketDocumentPayload,
+    ): Deferred<PrintResult>? {
+        val send = ticketSender(branchCode, billingPointCode) ?: return null
+        return tickets.submit(orderId) {
+            try {
+                send(loadTicket(), PrintContext(source, orderId))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                logger.sendLog(Log(LogLevel.WARNING, "PrinterService", "source=$source order_id=$orderId error=${error::class.simpleName}"))
+                throw error
+            }
+        }
     }
 
     suspend fun printTicketForThisDevice(
@@ -113,38 +148,8 @@ class PrinterService(
         ticketPayload: TicketDocumentPayload,
         context: PrintContext,
     ): PrintResult {
-        val bluetooth = linkedBluetoothPrinter()?.takeIf { it.isActive }
-        if (
-            chooseTicketPrinter(
-                bluetoothActive = bluetooth != null,
-                branchCode = branchCode,
-                billingPointCode = billingPointCode,
-                networkPrinterAvailable = false,
-            ) == TicketPrinterChoice.Bluetooth && bluetooth != null
-        ) {
-            return printTicketOnBluetooth(
-                ticketPayload = ticketPayload,
-                paperWidthMm = bluetooth.paperWidthMm,
-                context = context,
-                deviceId = bluetooth.id,
-            )
-        }
-        val printer = if (!branchCode.isNullOrBlank() && !billingPointCode.isNullOrBlank()) {
-            resolveActivePrinter(branchCode, billingPointCode)
-        } else {
-            null
-        }
-        if (
-            chooseTicketPrinter(
-                bluetoothActive = false,
-                branchCode = branchCode,
-                billingPointCode = billingPointCode,
-                networkPrinterAvailable = printer != null,
-            ) != TicketPrinterChoice.Network || printer == null
-        ) {
-            throw PrinterSendException("No hay impresora activa")
-        }
-        return printTicketPayload(printer, ticketPayload, context)
+        val send = ticketSender(branchCode, billingPointCode) ?: throw PrinterSendException("No hay impresora activa")
+        return tickets.submit(context.orderId) { send(ticketPayload, context) }.await()
     }
 
     private fun readDeviceBluetoothPrinter(): DeviceBluetoothPrinter? {
@@ -284,14 +289,9 @@ class PrinterService(
     ): PrintResult {
         val layout = reprintState.ticketLayout
             ?: throw IllegalStateException("ReprintTicketState.ticketLayout es obligatorio para imprimir")
-        return printLayout(
-            printerConfig = printerConfig,
-            layout = layout,
-            context = PrintContext(
-                source = "order_details_reprint",
-                orderId = reprintState.orderId
-            )
-        )
+        return tickets.submit(reprintState.orderId) {
+            printLayout(printerConfig, layout, PrintContext("order_details_reprint", reprintState.orderId))
+        }.await()
     }
 
     suspend fun printTicketPayload(

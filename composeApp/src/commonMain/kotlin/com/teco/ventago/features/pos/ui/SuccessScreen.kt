@@ -533,15 +533,17 @@ private fun FriendlySuccessScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (showSuccessReprintButton || uiState.successReprintInFlight) {
+            if (showSuccessReprintButton) {
+                val pendingOrders by viewModel.pendingTicketOrders.collectAsState()
+                val printing = uiState.createdOrderId in pendingOrders
                 OutlinedButtonM(
                     onClick = viewModel::reprintSuccessTicket,
-                    enabled = !uiState.successReprintInFlight,
+                    enabled = !printing,
                     contentColor = secondary,
                     border = BorderStroke(1.dp, secondary),
                     modifier = Modifier.widthIn(max = 520.dp)
                 ) {
-                    if (uiState.successReprintInFlight) {
+                    if (printing) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
@@ -556,7 +558,7 @@ private fun FriendlySuccessScreen(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (uiState.successReprintInFlight) "Reimprimiendo..." else "Reimprimir ticket",
+                        text = if (printing) "Imprimiendo..." else "Reimprimir ticket",
                         style = bodyMediumBold(color = secondary)
                     )
                 }
