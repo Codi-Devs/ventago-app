@@ -1,3 +1,12 @@
+# #529 · Entregas de iOS con SDK 27
+
+- [x] Alinear Kotlin/Native con Xcode 27 sin cambiar el mínimo de iOS.
+- [x] Comprobar el entorno antes del bump y validar el IPA antes de TestFlight.
+- [x] Probar la compilación compartida y los caminos de reutilización y archive.
+- [ ] Validar un nuevo build con Xcode 27 y confirmar el procesamiento en Apple.
+
+Revisión · Pasaron compileKotlinIosArm64, compileAndroidMain y las pruebas de Fastlane. El preflight rechazó Xcode 26.3 con SDK 26.2 y se descartó el IPA 1.7.8 (22). Pendiente archive real con Xcode 27+.
+
 # #519 · Conservar el método de pago al volver de la vista previa
 
 - [x] Identificar qué estado se pierde al salir de Forma de pago.
